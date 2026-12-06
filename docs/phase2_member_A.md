@@ -70,6 +70,15 @@ Every row is therefore read exactly once, with no communication.
 
 [`scripts/phase2/verify_mpi.sh`](../scripts/phase2/verify_mpi.sh) runs this for p = 1, 2, 4, 8, for three modes (read+coll, read+p2p, scatter+coll), and for each dataset. It also checks the printed `CHECKSUM` line against the Phase 1 reference checksums.
 
+**Result (`results/phase2/verify_mpi.log`): 36 / 36 PASS.** Every combination of the following matched:
+* datasets: `sample_100mb.csv`, `sample_500mb.csv`, `clean_full.csv`;
+* p = 1, 2, 4, 8;
+* modes: read+coll, read+p2p, scatter+coll.
+
+Each run printed `VERIFY,mpi_vs_serial,PASS,mismatched_bins=0`, and its `CHECKSUM` line was identical to the Phase 1 reference.
+
+The runs used a Kali Linux VM (kernel 7.2.15) with 4 vCPUs, g++ 16.2.0 and Open MPI 6.0.0rc2. p = 8 ran with 2 ranks per vCPU. These verification runs use `--reps 1`, so their timings are not benchmark results.
+
 Floating-point sums are added in a different order than in the serial code, exactly as with OpenMP in Phase 1. That is why sums are compared with a relative tolerance.
 
 ## 6. How to build and run
