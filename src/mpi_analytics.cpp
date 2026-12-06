@@ -19,11 +19,15 @@
 //
 // Build : mpicxx -O3 -std=c++17 src/mpi_analytics.cpp -o bin/mpi_analytics
 // Run   : mpirun -np 4 bin/mpi_analytics data/sample_100mb.csv [--dist read|scatter] [--reduce coll|p2p]
-//                 [--reps 5] [--rows-per-rank N] [--verify] [--out results.csv]
+//                 [--reps 5] [--rows-per-rank N] [--threads T] [--verify] [--out results.csv]
+// Hybrid bonus: build with -fopenmp, run "mpirun -np P ... --threads T" (P ranks x T OpenMP threads each)
 #include <mpi.h>
 #define SEQ_NO_MAIN
 #include "sequential.cpp"     // aggregate_serial(): the Phase 1 reference used by --verify
 #include "mpi_common.h"
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 enum Dist { DIST_READ, DIST_SCATTER };
 enum Reduce { RED_COLL, RED_P2P };
@@ -61,9 +65,29 @@ static void tree_bcast(std::vector<double>& v, int tag) {
     }
 }
 
+// ---- per-trip work (identical arithmetic to aggregate_serial) ---------------------------------------------
+static inline void add_trip(Bin* bins, uint16_t bin, float distf, float faref, float tip, float total,
+                            uint64_t& hard, double& maxf) {
+    double dist = distf, fare = faref;
+    double fpm = fare / dist;
+    Bin& b = bins[bin];
+    b.trips += 1;
+    b.sum_dist += dist;
+    b.sum_fare += fare;
+    b.sum_total += total;
+    b.sum_tippct += 100.0 * tip / fare;
+    b.sum_fpm += fpm;
+    b.sum_fpm2 += fpm * fpm;
+    if (fpm > HARD_FPM) ++hard;
+    if (fpm > maxf) maxf = fpm;
+}
+
 // ---- the distributed kernel (this is what is timed; data is already distributed) -------------------------
 // On return, rank 0 holds the complete global Result. Arithmetic per trip is identical to aggregate_serial().
-static void mpi_kernel(const Data& d, Result& out, long long global_rows, Reduce red, Timing* tm) {
+// T > 1 (hybrid bonus, --threads): each rank splits its own rows over T OpenMP threads with thread-private bins
+// (the Phase 1 "local" strategy), merged in parallel over bins. Only the master thread calls MPI (FUNNELED).
+static void mpi_kernel(const Data& d, Result& out, long long global_rows, Reduce red, int T, Timing* tm) {
+    (void)T;                                           // unused in a build without -fopenmp
     double t0 = MPI_Wtime();
     Result loc;
     const size_t n = d.n;
@@ -71,20 +95,31 @@ static void mpi_kernel(const Data& d, Result& out, long long global_rows, Reduce
     const float *D = d.dist.data(), *F = d.fare.data(), *TP = d.tip.data(), *TO = d.total.data();
     Bin* bins = loc.bins.data();
     uint64_t hard = 0; double maxf = 0;
-    for (size_t i = 0; i < n; ++i) {                   // pass 1 (local)
-        double dist = D[i], fare = F[i];
-        double fpm = fare / dist;
-        Bin& b = bins[B[i]];
-        b.trips += 1;
-        b.sum_dist += dist;
-        b.sum_fare += fare;
-        b.sum_total += TO[i];
-        b.sum_tippct += 100.0 * TP[i] / fare;
-        b.sum_fpm += fpm;
-        b.sum_fpm2 += fpm * fpm;
-        if (fpm > HARD_FPM) ++hard;
-        if (fpm > maxf) maxf = fpm;
-    }
+#ifdef _OPENMP
+    std::vector<std::vector<Bin>> tbins;
+    if (T > 1) {                                       // pass 1 (local, OpenMP threads)
+        tbins.resize(T);
+        #pragma omp parallel num_threads(T) reduction(+:hard) reduction(max:maxf)
+        {
+            std::vector<Bin>& lb = tbins[omp_get_thread_num()];
+            lb.assign(NBINS, Bin());                    // first touch by the owning thread
+            Bin* p = lb.data();
+            #pragma omp for schedule(static)
+            for (long i = 0; i < (long)n; ++i) add_trip(p, B[i], D[i], F[i], TP[i], TO[i], hard, maxf);
+        }
+        #pragma omp parallel for num_threads(T) schedule(static)
+        for (int k = 0; k < NBINS; ++k) {
+            Bin& o = bins[k];
+            for (int t = 0; t < T; ++t) {
+                const Bin& s = tbins[t][k];
+                o.trips += s.trips; o.sum_dist += s.sum_dist; o.sum_fare += s.sum_fare;
+                o.sum_total += s.sum_total; o.sum_tippct += s.sum_tippct;
+                o.sum_fpm += s.sum_fpm; o.sum_fpm2 += s.sum_fpm2;
+            }
+        }
+    } else
+#endif
+    for (size_t i = 0; i < n; ++i) add_trip(bins, B[i], D[i], F[i], TP[i], TO[i], hard, maxf);   // pass 1 (local)
     double t1 = MPI_Wtime();
 
     // combine pass-1 bins on rank 0
@@ -119,6 +154,24 @@ static void mpi_kernel(const Data& d, Result& out, long long global_rows, Reduce
 
     std::vector<uint64_t> an(NBINS, 0);                // pass 2 (local)
     const double* TH = thr.data();
+#ifdef _OPENMP
+    if (T > 1) {
+        std::vector<std::vector<uint64_t>> ta(T);
+        #pragma omp parallel num_threads(T)
+        {
+            std::vector<uint64_t>& la = ta[omp_get_thread_num()];
+            la.assign(NBINS, 0);
+            #pragma omp for schedule(static)
+            for (long i = 0; i < (long)n; ++i) {
+                double fpm = (double)F[i] / (double)D[i];
+                if (fpm > TH[B[i]]) la[B[i]] += 1;
+            }
+        }
+        #pragma omp parallel for num_threads(T) schedule(static)
+        for (int k = 0; k < NBINS; ++k)
+            for (int t = 0; t < T; ++t) an[k] += ta[t][k];
+    } else
+#endif
     for (size_t i = 0; i < n; ++i) {
         double fpm = (double)F[i] / (double)D[i];
         if (fpm > TH[B[i]]) an[B[i]] += 1;
@@ -211,29 +264,38 @@ static bool distribute_scatter(const char* path, long long rows_limit, Data& d) 
 static void usage(const char* p) {
     if (g_rank == 0)
         fprintf(stderr, "usage: mpirun -np P %s <clean.csv> [--dist read|scatter] [--reduce coll|p2p] [--reps N]\n"
-                        "       [--rows-per-rank N] [--verify] [--out results.csv]\n", p);
+                        "       [--rows-per-rank N] [--threads T] [--verify] [--out results.csv]\n", p);
 }
 
 int main(int argc, char** argv) {
-    MPI_Init(&argc, &argv);
+    int provided = 0;
+    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);   // only the master thread calls MPI
     MPI_Comm_rank(MPI_COMM_WORLD, &g_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &g_size);
     if (argc < 2) { usage(argv[0]); MPI_Finalize(); return 1; }
     const char* path = argv[1];
     Dist dist = DIST_READ; Reduce red = RED_COLL;
-    int reps = 5; long long rows_per_rank = 0; bool verify = false; const char* out_csv = nullptr;
+    int reps = 5, threads = 1; long long rows_per_rank = 0; bool verify = false; const char* out_csv = nullptr;
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> const char* { return i + 1 < argc ? argv[++i] : ""; };
         if (a == "--dist") dist = std::string(next()) == "scatter" ? DIST_SCATTER : DIST_READ;
         else if (a == "--reduce") red = std::string(next()) == "p2p" ? RED_P2P : RED_COLL;
         else if (a == "--reps") reps = atoi(next());
+        else if (a == "--threads") threads = atoi(next());
         else if (a == "--rows-per-rank") rows_per_rank = atoll(next());
         else if (a == "--verify") verify = true;
         else if (a == "--out") out_csv = next();
         else { usage(argv[0]); MPI_Finalize(); return 1; }
     }
     if (reps < 1) reps = 1;
+    if (threads < 1) threads = 1;
+#ifndef _OPENMP
+    if (threads > 1) {
+        if (g_rank == 0) fprintf(stderr, "--threads needs an OpenMP build (-fopenmp)\n");
+        MPI_Finalize(); return 1;
+    }
+#endif
     const long long rows_limit = rows_per_rank > 0 ? rows_per_rank * g_size : 0;
 
     // ---- 1. distribute ----
@@ -253,21 +315,22 @@ int main(int argc, char** argv) {
     std::vector<long long> rows_of(g_size);
     MPI_Gather(&nloc, 1, MPI_LONG_LONG, rows_of.data(), 1, MPI_LONG_LONG, 0, MPI_COMM_WORLD);
     if (g_rank == 0) {
-        printf("CONFIG,file=%s,procs=%d,dist=%s,reduce=%s,rows=%lld,rows_per_rank_arg=%lld\n", path, g_size,
-               dist == DIST_READ ? "read" : "scatter", red == RED_COLL ? "coll" : "p2p", nglob, rows_per_rank);
+        printf("CONFIG,file=%s,procs=%d,dist=%s,reduce=%s,rows=%lld,rows_per_rank_arg=%lld,threads=%d,thread_level=%d\n",
+               path, g_size, dist == DIST_READ ? "read" : "scatter", red == RED_COLL ? "coll" : "p2p", nglob,
+               rows_per_rank, threads, provided);
         printf("DISTRIBUTE_SECONDS,%.6f\n", tload_max);
         for (int r = 0; r < g_size; ++r) printf("RANK_ROWS,%d,%lld\n", r, rows_of[r]);
     }
 
     // ---- 2. timed kernel: 1 warm-up + reps, time = slowest rank, report median ----
     Result res;
-    mpi_kernel(d, res, nglob, red, nullptr);           // warm-up (Phase 1 protocol)
+    mpi_kernel(d, res, nglob, red, threads, nullptr);           // warm-up (Phase 1 protocol)
     std::vector<double> tt, tc, tm;
     Timing last;
     for (int k = 0; k < reps; ++k) {
         MPI_Barrier(MPI_COMM_WORLD);
         Timing t;
-        mpi_kernel(d, res, nglob, red, &t);
+        mpi_kernel(d, res, nglob, red, threads, &t);
         double v[3] = {t.total, t.compute, t.comm}, mx[3] = {0, 0, 0};
         MPI_Reduce(v, mx, 3, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
         if (g_rank == 0) {

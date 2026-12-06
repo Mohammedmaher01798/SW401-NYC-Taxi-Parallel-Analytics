@@ -120,3 +120,33 @@ Timing follows the Phase 1 protocol:
   * Strong scaling: run with a fixed file and `-np 1 2 4 8`.
   * Weak scaling: use `--rows-per-rank N`, which processes the first N·p rows of the file. For example, `N = 2900000` stays within `clean_full.csv` (23.59 M rows) up to p = 8.
   * Use the `MPI_MEDIAN` lines, and `scripts/phase2/hostfile` for `mpirun --hostfile`.
+
+## 8. Bonus: hybrid MPI + OpenMP
+
+Build with `-fopenmp` and add `--threads T`. Each of the P ranks then splits its own block of rows over T OpenMP threads, using the same strategy that won in Phase 1:
+* every thread keeps its own private copy of the bins, so there is no sharing and no locks;
+* `reduction(+:hard) reduction(max:maxf)` for the global scalars;
+* the private copies are merged in a `parallel for` over the bins.
+
+MPI is initialised with `MPI_Init_thread(..., MPI_THREAD_FUNNELED, ...)`. Only the master thread calls MPI, and only outside the parallel regions. Without `--threads` (T = 1) the kernel is exactly the pure-MPI code above.
+
+```bash
+mpicxx -O3 -fopenmp -std=c++17 src/mpi_analytics.cpp -o bin/mpi_analytics
+OMP_NUM_THREADS=2 mpirun --bind-to none -np 2 bin/mpi_analytics data/clean_full.csv --threads 2 --verify
+bash scripts/phase2/run_hybrid.sh        # all P x T splits + pure OpenMP + T_S, 5 reps, median
+```
+
+[`scripts/phase2/run_hybrid.sh`](../scripts/phase2/run_hybrid.sh) measures everything on the same machine:
+* the sequential T_S;
+* pure OpenMP (Phase 1 code, 1/2/4/8 threads);
+* every split of the cores into P ranks × T threads.
+
+Every hybrid configuration is also checked with `--verify`. The script writes `results/phase2/hybrid_summary.csv`.
+
+Why hybrid can help:
+* fewer ranks means fewer copies of the bins to reduce, so the reduction tree is shallower and moves less data;
+* threads share one copy of the data inside a node, while MPI still lets the work span several nodes.
+
+Why it can hurt:
+* each OpenMP region adds fork/join and merge costs;
+* on a single node, pure MPI already has no network cost.
