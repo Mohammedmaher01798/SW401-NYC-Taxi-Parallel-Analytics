@@ -45,7 +45,26 @@ Every call prints one line: `RESULT,status=OK|TIMEOUT|REFUSED|CLOSED|ERROR,phase
 | D. crashed (process killed) | `kill -9` before the request | `REFUSED` (see below) |
 | E. crashed mid-request | killed 1 s into a 3 s reply | `CLOSED` (see below) |
 
-Results: see `results/phase2/rpc_demo.log`, which the script writes.
+### Observed results
+
+Run on the Kali VM. The table was computed by `mpirun -np 2` on `clean_full.csv`, and its checksum is identical to the Phase 1 reference. Logs: `results/phase2/rpc_demo.log`, `rpc_summary.txt`, `rpc_server.log`.
+
+| Scenario | Client timeout | Status | Phase | Elapsed (ms) |
+|---|:---:|:---:|:---:|:---:|
+| A. normal: `PING`, `GET 132 18`, `TOP 5`, `STATS`, `GET 999 0` | 2000 | OK (×5, last one `NOTFOUND`) | reply | 0.9 – 1.7 |
+| B. slow (3000 ms delay) | 2000 | **TIMEOUT** | reply | 2002.3 |
+| B. slow (3000 ms delay) | 5000 | OK | reply | 3001.8 |
+| C. frozen (`SIGSTOP`) | 2000 | **TIMEOUT** | reply | 2001.6 |
+| C. after `SIGCONT` | 2000 | OK | reply | 3.4 |
+| D. process killed before the request | 2000 | REFUSED | connect | 0.1 |
+| E. process killed 1 s into a 3 s reply | 5000 | CLOSED | reply | 994.0 |
+
+Some example replies:
+* `GET 132 18` (zone 132, 6 pm) returned `trips=72177 ... avg_fare_per_mile=13.457247 anomalies=212`.
+* `TOP 5` returned `132:16:381,132:15:345,132:14:321,132:17:295,132:13:225`, which means zone 132 at 4 pm, 3 pm, 2 pm, 5 pm and 1 pm.
+* `STATS` returned `trips=23592248 anomalies=26484`, which match the MPI checksum.
+
+**Key point:** in B (slow but healthy) and C (alive but hung), the client saw exactly the same thing: `TIMEOUT` in the `reply` phase after about 2000 ms. From the client's side the two cases cannot be told apart.
 
 ## 4. Why a client cannot tell a slow server from a crashed one
 

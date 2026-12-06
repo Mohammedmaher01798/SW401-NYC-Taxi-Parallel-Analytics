@@ -1,0 +1,14 @@
+SERVER,listening,addr=0.0.0.0,port=5401,bins=5808,delay_ms=0
+SERVER,request="PING",reply_bytes=4
+SERVER,request="GET 132 18",reply_bytes=165
+SERVER,request="TOP 5",reply_bytes=57
+SERVER,request="STATS",reply_bytes=70
+SERVER,request="GET 999 0",reply_bytes=8
+SERVER,listening,addr=0.0.0.0,port=5401,bins=5808,delay_ms=3000
+SERVER,request="GET 132 18",reply_bytes=165
+SERVER,request="GET 132 18",reply_bytes=165
+SERVER,listening,addr=0.0.0.0,port=5401,bins=5808,delay_ms=0
+SERVER,request="GET 132 18",reply_bytes=165
+SERVER,request="GET 132 18",reply_bytes=165
+SERVER,listening,addr=0.0.0.0,port=5401,bins=5808,delay_ms=0
+SERVER,listening,addr=0.0.0.0,port=5401,bins=5808,delay_ms=3000

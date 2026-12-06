@@ -82,5 +82,5 @@ client "GET 132 18" --timeout-ms 5000
 wait; stop_server
 
 say ""; say "== summary =="
-grep -E '^(== [A-E]\.|RESULT)' "$LOG" | cut -c1-110 | tee "$OUT/rpc_summary.txt"
+tr -d '\000' < "$LOG" | grep -E '^(== [A-E]\.|RESULT)' | cut -c1-110 | tee "$OUT/rpc_summary.txt"
 say "log: $LOG"

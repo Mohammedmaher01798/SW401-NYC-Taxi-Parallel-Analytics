@@ -1,0 +1,16 @@
+== A. normal server ==
+RESULT,status=OK,phase=reply,elapsed_ms=0.9,reply=PONG
+RESULT,status=OK,phase=reply,elapsed_ms=1.6,reply=OK zone=132 hour=18 trips=72177 avg_distance=16.251638 total
+RESULT,status=OK,phase=reply,elapsed_ms=1.7,reply=OK 132:16:381,132:15:345,132:14:321,132:17:295,132:13:225
+RESULT,status=OK,phase=reply,elapsed_ms=1.5,reply=OK bins=5808 trips=23592248 total_revenue=674674397.92 anoma
+RESULT,status=OK,phase=reply,elapsed_ms=1.0,reply=NOTFOUND
+== B. slow server: every reply delayed 3000 ms ==
+RESULT,status=TIMEOUT,phase=reply,elapsed_ms=2002.3,reply=
+RESULT,status=OK,phase=reply,elapsed_ms=3001.8,reply=OK zone=132 hour=18 trips=72177 avg_distance=16.251638 to
+== C. frozen server: process stopped with SIGSTOP (alive, but never answers) ==
+RESULT,status=TIMEOUT,phase=reply,elapsed_ms=2001.6,reply=
+RESULT,status=OK,phase=reply,elapsed_ms=3.4,reply=OK zone=132 hour=18 trips=72177 avg_distance=16.251638 total
+== D. crashed server: process killed with SIGKILL before the request ==
+RESULT,status=REFUSED,phase=connect,elapsed_ms=0.1,reply=
+== E. server killed while it is answering (delay 3000 ms, killed after 1 s) ==
+RESULT,status=CLOSED,phase=reply,elapsed_ms=994.0,reply=
