@@ -150,3 +150,28 @@ Why hybrid can help:
 Why it can hurt:
 * each OpenMP region adds fork/join and merge costs;
 * on a single node, pure MPI already has no network cost.
+
+### Results (Kali VM, 4 vCPUs, Open MPI 6.0.0rc2, `clean_full.csv`, median of 5 runs after warm-up)
+
+Source: [`results/phase2/hybrid_summary.csv`](../results/phase2/hybrid_summary.csv) and the raw log `results/phase2/hybrid_raw.log`.
+* T_S (sequential, same VM) = **0.194785 s**.
+* MPI reports `thread_level=1` (`MPI_THREAD_FUNNELED`).
+* Every MPI/hybrid row printed `VERIFY,mpi_vs_serial,PASS,mismatched_bins=0`.
+
+| Configuration (ranks × threads) | Cores used | Median T (s) | Compute (s) | Comm (s) | Speedup vs T_S |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Phase 1 OpenMP code, 4 threads | 4 | 0.084857 | – | – | 2.2954 |
+| 1 × 4 (OpenMP inside one rank) | 4 | 0.068974 | 0.068352 | 0.000589 | 2.8240 |
+| **2 × 2 (hybrid)** | 4 | **0.063152** | 0.062162 | 0.003461 | **3.0844** |
+| 4 × 1 (pure MPI) | 4 | 0.069481 | 0.065368 | 0.011502 | 2.8034 |
+| 1 × 8 | 8 (oversubscribed) | 0.060690 | 0.059736 | 0.000612 | 3.2095 |
+| 2 × 4 | 8 (oversubscribed) | 0.084430 | 0.079999 | 0.007340 | 2.3071 |
+| 4 × 2 | 8 (oversubscribed) | 0.076851 | 0.071711 | 0.015779 | 2.5346 |
+| 8 × 1 (pure MPI) | 8 (oversubscribed) | 0.093936 | 0.085533 | 0.023447 | 2.0736 |
+
+Observations, using the 4-core rows, which are the ones that fit the machine:
+* The **2 × 2 hybrid is the fastest** (3.08×), ahead of pure MPI (4 × 1, 2.80×) and of OpenMP inside one rank (1 × 4, 2.82×).
+* Communication time grows with the number of ranks: 0.000589 s (1 rank), 0.003461 s (2 ranks), 0.011502 s (4 ranks). With 2 ranks instead of 4 there are half as many copies of the bins to reduce, so communication is **3.3× lower** than in pure MPI.
+* Compute time is also slightly lower than in pure MPI (0.062162 s vs 0.065368 s).
+* The 8-core rows run 2 processes or threads per vCPU, so they mostly measure time-slicing of the VM, not scaling. The more MPI ranks they use, the slower they get, because communication rises to 0.023447 s at 8 ranks.
+* These numbers come from a 4-vCPU VM. They should not be mixed with the Phase 1 table (native Windows, i7-6700HQ), which is why the script re-measures T_S and pure OpenMP on the same VM.
