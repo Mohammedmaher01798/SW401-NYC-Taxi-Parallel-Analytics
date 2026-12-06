@@ -1,0 +1,3 @@
+# OpenMPI hostfile. Single machine (laptop / VM): one line, slots = number of cores.
+# For several machines add one line per host, e.g. "node2 slots=4", with passwordless SSH between them.
+localhost slots=8
