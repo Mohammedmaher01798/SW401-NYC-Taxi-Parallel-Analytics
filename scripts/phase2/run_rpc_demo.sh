@@ -23,9 +23,15 @@ say() { echo "$@" | tee -a "$LOG"; }
 client() { say "\$ query_client $*"; ./bin/query_client 127.0.0.1 "$PORT" "$@" 2>&1 | tee -a "$LOG"; }
 SRV=""
 start_server() {
+  # readiness = the server's own "listening" line (no probe requests: with --delay-ms they would queue up
+  # in front of the real request and distort the experiment)
+  local before; before=$(grep -c "SERVER,listening" "$OUT/rpc_server.log" 2>/dev/null || true)
   ./bin/query_server "$TABLE" "$PORT" "$@" >> "$OUT/rpc_server.log" 2>&1 &
   SRV=$!
-  for _ in $(seq 1 50); do ./bin/query_client 127.0.0.1 "$PORT" PING --timeout-ms 200 > /dev/null 2>&1 && break; sleep 0.1; done
+  for _ in $(seq 1 100); do
+    [ "$(grep -c "SERVER,listening" "$OUT/rpc_server.log" 2>/dev/null || true)" -gt "$before" ] && break
+    sleep 0.05
+  done
   say "# server started: pid=$SRV args=[$*]"
 }
 stop_server() { kill -9 "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null; SRV=""; sleep 0.3; }
