@@ -117,3 +117,63 @@ Evaluated on an **Intel Core i7-6700HQ @ 2.60 GHz** (4 physical cores / 8 logica
 ![Cache and Memory Hierarchy Experiments](plots/cache_experiments.png)
 
 Full analysis, tables, and plots are available in [`report.pdf`](report.pdf) and [`report_draft.md`](report_draft.md).
+
+---
+
+# Phase 2: Scaling Across Nodes (MPI)
+
+Distributed-memory version of the same computation. It is verified to reproduce the Phase 1 results exactly.
+
+## New files
+
+```text
+src/
+├── mpi_common.h        # byte-range CSV loader (each rank reads only its slice) + bin packing for reductions
+├── mpi_analytics.cpp   # MPI program: Scatter/Scatterv, Send/Recv tree, Reduce, Allreduce, Bcast, Gather (+ --threads hybrid)
+├── net_common.h        # portable TCP helpers (bonus)
+├── query_server.cpp    # TCP query service over the MPI results table (bonus)
+└── query_client.cpp    # client with a hard timeout (bonus)
+scripts/phase2/
+├── verify_mpi.sh       # build + correctness check vs Phase 1 checksums (p = 1, 2, 4, 8)
+├── run_hybrid.sh       # hybrid MPI x OpenMP benchmark (5 reps, median) + summary CSV
+├── run_rpc_demo.sh     # query-service demo: normal / slow / frozen / killed server
+└── hostfile
+docs/
+├── phase2_member_A.md  # decomposition, data-flow diagram, MPI calls, verification, hybrid results
+└── phase2_rpc_bonus.md # query service, timeout experiment, slow vs. crashed server discussion
+results/phase2/         # logs and summaries of the runs above
+```
+
+## Build & run (Linux + Open MPI)
+
+```bash
+sudo apt install -y build-essential openmpi-bin libopenmpi-dev
+mpicxx -O3 -fopenmp -std=c++17 src/mpi_analytics.cpp -o bin/mpi_analytics
+
+bash scripts/phase2/verify_mpi.sh                              # correctness, all modes
+mpirun -np 4 bin/mpi_analytics data/clean_full.csv             # timing (1 warm-up + 5 reps, median)
+mpirun -np 4 bin/mpi_analytics data/clean_full.csv --dist scatter --reduce p2p
+mpirun -np 8 bin/mpi_analytics data/clean_full.csv --rows-per-rank 2900000   # weak scaling
+mpirun -np 2 bin/mpi_analytics data/clean_full.csv --threads 2               # hybrid MPI + OpenMP
+```
+
+Options:
+* `--dist read|scatter`
+* `--reduce coll|p2p`
+* `--reps N`
+* `--rows-per-rank N`
+* `--threads T`
+* `--verify`
+* `--out results.csv`
+
+## Results so far (Kali Linux VM, 4 vCPUs, Open MPI 6.0.0rc2)
+
+- **Correctness:** `verify_mpi.sh` gave **36 / 36 PASS** (3 datasets × p = 1, 2, 4, 8 × 3 modes). Every checksum was identical to Phase 1, with `mismatched_bins=0`. Log: [`results/phase2/verify_mpi.log`](results/phase2/verify_mpi.log).
+- **Bonus: hybrid MPI + OpenMP** (`clean_full.csv`, median of 5): on 4 cores, **2 ranks × 2 threads** was the fastest at 0.063152 s (3.08× vs. sequential on the same VM). Pure MPI (4 × 1) took 0.069481 s, and OpenMP in one rank (1 × 4) took 0.068974 s. Summary: [`results/phase2/hybrid_summary.csv`](results/phase2/hybrid_summary.csv).
+- **Bonus: query service:**
+  - a slow server and a frozen server both look the same to the client: `TIMEOUT` after about 2000 ms;
+  - a killed process gives `REFUSED`, and a process killed mid-reply gives `CLOSED`, but only because the OS is still alive.
+
+  See [`docs/phase2_rpc_bonus.md`](docs/phase2_rpc_bonus.md).
+
+Strong/weak scaling plots, the ping-pong experiment, and the communication/computation overlap study are produced by the other Phase 2 tasks.

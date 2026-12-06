@@ -1,0 +1,2 @@
+*.sh text eol=lf
+scripts/phase2/hostfile text eol=lf
