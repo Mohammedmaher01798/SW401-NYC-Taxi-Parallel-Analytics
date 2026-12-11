@@ -124,6 +124,8 @@ Full analysis, tables, and plots are available in [`report.pdf`](report.pdf) and
 
 Distributed-memory version of the same computation. It is verified to reproduce the Phase 1 results exactly.
 
+**Report:** [`report_phase2.pdf`](report_phase2.pdf) (source: [`docs/phase2_report.html`](docs/phase2_report.html)).
+
 ## New files
 
 ```text
@@ -132,15 +134,25 @@ src/
 ├── mpi_analytics.cpp   # MPI program: Scatter/Scatterv, Send/Recv tree, Reduce, Allreduce, Bcast, Gather (+ --threads hybrid)
 ├── net_common.h        # portable TCP helpers (bonus)
 ├── query_server.cpp    # TCP query service over the MPI results table (bonus)
-└── query_client.cpp    # client with a hard timeout (bonus)
+├── query_client.cpp    # client with a hard timeout (bonus)
+├── ping_pong.c         # latency vs. bandwidth (Member B)
+├── member_b_overlap.cpp  # blocking vs. non-blocking tree reduction on the real data (Member B)
+└── overlap_benchmark.cpp # 10 MB blocking vs. non-blocking benchmark (Member B)
 scripts/phase2/
 ├── verify_mpi.sh       # build + correctness check vs Phase 1 checksums (p = 1, 2, 4, 8)
 ├── run_hybrid.sh       # hybrid MPI x OpenMP benchmark (5 reps, median) + summary CSV
 ├── run_rpc_demo.sh     # query-service demo: normal / slow / frozen / killed server
+├── run_member_b.sh     # ping-pong + overlap experiments -> results/phase2/pingpong_*, overlap_*
+├── run_member_c.sh     # strong + weak scaling on clean_full.csv (5 reps, --verify) -> results/phase2/*_scaling.csv
+├── plot_member_b.py    # plots: ping_pong_graph, overlap_app_graph, overlap_benchmark_graph
+├── plot_member_c.py    # plots: strong_scaling_graph, weak_scaling_graph
 └── hostfile
 docs/
 ├── phase2_member_A.md  # decomposition, data-flow diagram, MPI calls, verification, hybrid results
-└── phase2_rpc_bonus.md # query service, timeout experiment, slow vs. crashed server discussion
+├── phase2_member_B.md  # ping-pong and overlap experiments
+├── phase2_member_C.md  # strong/weak scaling, MPI vs. OpenMP
+├── phase2_rpc_bonus.md # query service, timeout experiment, slow vs. crashed server discussion
+└── phase2_report.html  # source of report_phase2.pdf
 results/phase2/         # logs and summaries of the runs above
 ```
 
@@ -155,6 +167,10 @@ mpirun -np 4 bin/mpi_analytics data/clean_full.csv             # timing (1 warm-
 mpirun -np 4 bin/mpi_analytics data/clean_full.csv --dist scatter --reduce p2p
 mpirun -np 8 bin/mpi_analytics data/clean_full.csv --rows-per-rank 2900000   # weak scaling
 mpirun -np 2 bin/mpi_analytics data/clean_full.csv --threads 2               # hybrid MPI + OpenMP
+
+bash scripts/phase2/run_member_c.sh    # strong + weak scaling (all runs verified)
+bash scripts/phase2/run_member_b.sh    # ping-pong + overlap
+python3 scripts/phase2/plot_member_c.py && python3 scripts/phase2/plot_member_b.py   # plots -> plots/
 ```
 
 Options:
@@ -166,7 +182,7 @@ Options:
 * `--verify`
 * `--out results.csv`
 
-## Results so far (Kali Linux VM, 4 vCPUs, Open MPI 6.0.0rc2)
+## Results (Kali Linux VM, 4 vCPUs, Open MPI 6.0.0rc2)
 
 - **Correctness:** `verify_mpi.sh` gave **36 / 36 PASS** (3 datasets × p = 1, 2, 4, 8 × 3 modes). Every checksum was identical to Phase 1, with `mismatched_bins=0`. Log: [`results/phase2/verify_mpi.log`](results/phase2/verify_mpi.log).
 - **Bonus: hybrid MPI + OpenMP** (`clean_full.csv`, median of 5): on 4 cores, **2 ranks × 2 threads** was the fastest at 0.063152 s (3.08× vs. sequential on the same VM). Pure MPI (4 × 1) took 0.069481 s, and OpenMP in one rank (1 × 4) took 0.068974 s. Summary: [`results/phase2/hybrid_summary.csv`](results/phase2/hybrid_summary.csv).
@@ -176,4 +192,7 @@ Options:
 
   See [`docs/phase2_rpc_bonus.md`](docs/phase2_rpc_bonus.md).
 
-Strong/weak scaling plots, the ping-pong experiment, and the communication/computation overlap study are produced by the other Phase 2 tasks.
+- **Strong scaling** (`clean_full.csv`, median of 5): speedup 1.90× on 2 processes and 2.20× on 4 processes. The kernel is memory-bound, so all processes on one VM share the memory bandwidth. See [`docs/phase2_member_C.md`](docs/phase2_member_C.md) and [`plots/strong_scaling_graph.png`](plots/strong_scaling_graph.png).
+- **Weak scaling** (2.9 M rows per process): efficiency 0.63 at 2 and 0.55 at 4 processes. See [`plots/weak_scaling_graph.png`](plots/weak_scaling_graph.png).
+- **Ping-pong:** about 0.25 µs one-way latency and a peak of about 7.7 GB/s at 512 KB, with a protocol step at 4 KB. Our 306 KB reduction message is bandwidth-bound. See [`docs/phase2_member_B.md`](docs/phase2_member_B.md).
+- **Overlap:** non-blocking `MPI_Isend`/`MPI_Irecv` gave no measurable gain over blocking on a single node; the differences are within the measurement noise.
