@@ -1,0 +1,101 @@
+services:
+  namenode:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sw401-phase3-hadoop:3.5.0
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    env_file:
+      - ./config.env
+    environment:
+      ENSURE_NAMENODE_DIR: /tmp/hadoop-root/dfs/name
+    ports:
+      - "9870:9870"
+      - "8020:8020"
+    volumes:
+      - ../..:/workspace
+      - namenode_data:/tmp/hadoop-root/dfs/name
+    restart: unless-stopped
+    networks:
+      - hadoop
+
+  resourcemanager:
+    image: sw401-phase3-hadoop:3.5.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    env_file:
+      - ./config.env
+    ports:
+      - "8088:8088"
+    restart: unless-stopped
+    networks:
+      - hadoop
+
+  worker1:
+    image: sw401-phase3-hadoop:3.5.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: worker1
+    command: ["bash", "/opt/phase3/start-worker.sh"]
+    env_file:
+      - ./config.env
+    depends_on:
+      - namenode
+      - resourcemanager
+    volumes:
+      - worker1_data:/tmp/hadoop-root/dfs/data
+    restart: unless-stopped
+    networks:
+      - hadoop
+
+  worker2:
+    image: sw401-phase3-hadoop:3.5.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: worker2
+    command: ["bash", "/opt/phase3/start-worker.sh"]
+    env_file:
+      - ./config.env
+    depends_on:
+      - namenode
+      - resourcemanager
+    volumes:
+      - worker2_data:/tmp/hadoop-root/dfs/data
+    restart: unless-stopped
+    networks:
+      - hadoop
+
+  worker3:
+    image: sw401-phase3-hadoop:3.5.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: worker3
+    command: ["bash", "/opt/phase3/start-worker.sh"]
+    env_file:
+      - ./config.env
+    depends_on:
+      - namenode
+      - resourcemanager
+    volumes:
+      - worker3_data:/tmp/hadoop-root/dfs/data
+    restart: unless-stopped
+    networks:
+      - hadoop
+
+volumes:
+  namenode_data:
+  worker1_data:
+  worker2_data:
+  worker3_data:
+
+networks:
+  hadoop:
+    driver: bridge
+
