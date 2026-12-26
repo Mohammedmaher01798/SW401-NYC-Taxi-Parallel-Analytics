@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SW 401 – Final Report: NYC Taxi Analytics from Serial to OpenMP, MPI and Hadoop</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Noto Sans", Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #191919; margin: 0; }
+  h1 { font-size: 17pt; color: #1757ac; margin: 0 0 2px 0; }
+  h1 + .sub { font-size: 12pt; color: #2370cd; font-weight: 600; margin: 0 0 8px 0; }
+  h2 { font-size: 12.5pt; color: #1757ac; margin: 14px 0 5px 0; padding-bottom: 2px; border-bottom: 1.5px solid #cce3fd; }
+  h3 { font-size: 10.5pt; color: #2370cd; margin: 9px 0 3px 0; }
+  p { margin: 3px 0 5px 0; }
+  ul, ol { margin: 3px 0 5px 0; padding-left: 18px; }
+  li { margin: 1px 0; }
+  code { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 8.6pt; background: #eef4fc; padding: 0 3px; border-radius: 3px; }
+  .meta { border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; padding: 5px 0; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 6px 0; font-size: 8.7pt; }
+  th, td { border: 1px solid #cfd8e3; padding: 2.5px 5px; text-align: right; }
+  th { background: #eef4fc; color: #0e3d7e; font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  td.l, th.l { text-align: left; }
+  tr.dim td { color: #777; }
+  .fig { text-align: center; margin: 5px 0 3px 0; break-inside: avoid; }
+  .fig img { width: 100%; }
+  .cap { font-size: 8.4pt; color: #555; text-align: center; margin: 0 0 6px 0; }
+  .note { font-size: 8.6pt; color: #555; }
+  .box { background: #f6f9fd; border-left: 3px solid #2370cd; padding: 4px 8px; margin: 5px 0; }
+  .two { display: flex; gap: 10px; }
+  .two > div { flex: 1; }
+  .avoid { break-inside: avoid; }
+  .team { margin: 0 0 6px 0; }
+  .half img { width: 100%; }
+  h2, h3 { break-after: avoid; }
+  .shots img { width: 100%; border: 1px solid #cfd8e3; }
+  tr { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>SW 401 – Parallel and Distributed Systems (Fall 2025)</h1>
+<div class="sub">Final Report: NYC Taxi Analytics from Serial to OpenMP, MPI and Hadoop</div>
+<p class="team"><b>Team:</b> Lana Khattab (202301999), Mariam Agamy (202301803), Mohamed Maher (202301798)</p>
+<div class="meta">
+<b>Phase 3 platform (all four models, one machine):</b> Kali Linux VM, <b>4 vCPUs</b> (Intel i7-6700HQ), 7.7 GiB RAM; GCC 16.2.0 (<code>-O3 -std=c++17</code>), Open MPI 6.0.0rc2, Docker 28.5.2, <b>Hadoop 3.5.0</b> with 1 NameNode, 1 ResourceManager and 3 workers in containers.<br>
+<b>Protocol:</b> 1 warm-up, then 3 repetitions, <b>median</b> reported. Every measured number is copied from the logs in <code>results/</code>. Estimates are labelled as estimates.
+</div>
+
+<div class="box"><b>Main results.</b> (1) Serial, OpenMP, MPI, C++ threads and Hadoop give the same answer on 23.6 million trips, with 0 mismatched bins. (2) On one machine Hadoop is 114× to 325× slower than the serial program, and the gap shrinks as the input grows. (3) The combiner cut shuffle traffic from 99.3 MB to 0.52 MB (192×). (4) When we stopped one of the three workers during a job, the job still finished with the correct result, and HDFS restored all 7 blocks to 2 replicas.</div>
+
+<h2>1. Dataset, Preprocessing and Problem</h2>
+<p>We use the official NYC TLC Yellow Taxi trip records for January–August 2023: 8 Parquet files with <b>25,224,937</b> trips. <code>preprocessing/preprocess.py</code> downloads them, keeps 8 numeric columns and writes a CSV that every phase reads. It removes 701,524 rows with missing values, 929,892 rows with a non-positive distance, fare, total or passenger count or a negative tip, 1,019 rows with invalid times, and 254 rows with a distance of 1,000 miles or more.</p>
+<table class="avoid">
+<tr><th>Dataset</th><th>Trips</th><th>Size (bytes)</th><th>Non-empty bins</th><th>Hard anomalies</th><th>Statistical anomalies</th></tr>
+<tr><td><code>sample_100mb.csv</code> (seed 401)</td><td>2,914,997</td><td>100,023,489</td><td>4,872</td><td>6,439</td><td>6,618</td></tr>
+<tr><td><code>sample_500mb.csv</code> (seed 401)</td><td>14,570,340</td><td>499,963,267</td><td>5,655</td><td>31,816</td><td>17,385</td></tr>
+<tr><td><code>clean_full.csv</code> (93.53% of raw)</td><td>23,592,248</td><td>809,535,908</td><td>5,808</td><td>51,792</td><td>26,484</td></tr>
+</table>
+<p class="cap">Table 1. Inputs and the reference results that every implementation must reproduce.</p>
+<p><b>Computation.</b> Each trip belongs to one of 266 zones × 24 hours = <b>6,384 bins</b>. <i>Pass 1</i> computes trips, average distance, total fare, total revenue, average tip % and average fare per mile (fpm) for each bin. It also counts <i>hard anomalies</i> (fpm &gt; $100). <i>Pass 2</i> counts <i>statistical anomalies</i>: trips with fpm &gt; mean + 3σ of their own bin, for bins with at least 30 trips. Pass 2 cannot start before pass 1 has finished, and this dependency shapes every parallel design below. As an example of the output, the busiest bin is zone 161 at 18:00 with 100,613 trips, and the bin with the most statistical anomalies is zone 132 at 16:00 with 381.</p>
+
+<h2>2. Phase 1: Sequential Baseline and OpenMP</h2>
+<p>The baseline stores the trips as a Structure of Arrays, so each pass reads only the columns it needs. Each bin is aligned to one 64-byte cache line. In OpenMP every thread fills a <b>private copy of the bins</b>, and the copies are merged in parallel, so the trip loop needs no locks.</p>
+<table class="avoid">
+<tr><th>Threads (full file, serial T<sub>S</sub> = 0.154284 s)</th><th>1</th><th>2</th><th>4</th><th>8</th></tr>
+<tr><td>Kernel time (s)</td><td>0.174602</td><td>0.127677</td><td>0.074436</td><td>0.050904</td></tr>
+<tr><td>Speedup / efficiency</td><td>0.88 / 0.88</td><td>1.21 / 0.60</td><td>2.07 / 0.52</td><td><b>3.03</b> / 0.38</td></tr>
+<tr><td>Serial fraction f (Karp–Flatt)</td><td>–</td><td>0.655</td><td>0.310</td><td>0.234</td></tr>
+</table>
+<p class="cap">Table 2. OpenMP on the Windows host (4 cores / 8 hardware threads), median of 5, CSV loading excluded.</p>
+<ul>
+<li><b>Amdahl and Gustafson.</b> f = 0.234 would limit the speedup to about 4.3×, but the code that is really serial takes under 1% of the time. The limit is shared memory bandwidth. Larger inputs hide the fixed costs better: 2.27× on 100 MB against 3.03× on the full file at 8 threads.</li>
+<li><b>Synchronization (8 threads, 100 MB).</b> Private bins 0.008185 s, <code>atomic</code> 5.89× slower, <code>critical</code> 64.88× slower.</li>
+<li><b>Scheduling.</b> <code>guided,4096</code> was best (0.042929 s), just ahead of default <code>static</code> (0.043791 s), because every trip costs about the same work.</li>
+<li><b>Memory layout.</b> Structure of Arrays was 2.76× faster than Array of Structures on Windows and 2.42× on Linux.</li>
+</ul>
+
+<h2>3. Phase 2: Distributed Memory with MPI</h2>
+<p>Each rank reads its own byte range of the CSV and fills private bins. Only bins travel between ranks, never trips: one message is 6,384 × 6 doubles = 306,432 bytes, whatever the input size. Rank 0 reduces the bins, computes the thresholds and broadcasts them, and a second reduction adds up the anomaly counts. All <b>36 / 36</b> verification runs matched Phase 1.</p>
+<div class="two avoid">
+<div class="half" style="flex:1.35"><img src="../plots/strong_scaling_graph.png" alt="Strong scaling of MPI and OpenMP">
+<p class="cap">Figure 1. Strong scaling on the VM (4 vCPUs). Hollow = 8 processes or threads on 4 vCPUs.</p></div>
+<div>
+<table>
+<tr><th>Processes</th><th>Time (s)</th><th>Speedup</th><th>Weak eff.</th></tr>
+<tr><td>1</td><td>0.177042</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>2</td><td>0.092974</td><td>1.90</td><td>0.63</td></tr>
+<tr><td>4</td><td>0.080500</td><td>2.20</td><td>0.55</td></tr>
+<tr class="dim"><td>8 (oversubscribed)</td><td>0.090981</td><td>1.95</td><td>0.26</td></tr>
+</table>
+<p class="cap">Table 3. Strong scaling (full file) and weak-scaling efficiency (2.9 M trips per process).</p></div>
+</div>
+<ul>
+<li><b>Latency and bandwidth.</b> One-way latency is about 0.25 µs and bandwidth peaks at about 7.7 GB/s at 512 KB. Our 306 KB message is in the bandwidth region, so sending fewer bytes would help and sending fewer messages would not.</li>
+<li><b>Overlap.</b> <code>MPI_Isend</code>/<code>MPI_Irecv</code> gave no measurable gain, because on one node a "message" is a memory copy made by the same cores.</li>
+<li><b>Hybrid (bonus).</b> 2 ranks × 2 threads was the fastest 4-core setup (0.063152 s) and used 3.3× less communication time than 4 ranks.</li>
+<li><b>Limit.</b> All ranks share one memory bus, so MPI stops near 2.2×, just as OpenMP stops near 2.5× on the same VM.</li>
+</ul>
+
+<h2>4. Phase 3: Hadoop Streaming Design</h2>
+<h3>4.1 Two MapReduce jobs</h3>
+<div class="fig">
+<svg viewBox="0 0 760 178" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Noto Sans, Arial, sans-serif" font-size="10.5">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<g fill="#fff" stroke="#2370cd">
+<rect x="150" y="14" width="120" height="50" rx="4"/><rect x="298" y="14" width="120" height="50" rx="4"/><rect x="470" y="14" width="120" height="50" rx="4"/>
+<rect x="150" y="112" width="120" height="50" rx="4"/><rect x="298" y="112" width="120" height="50" rx="4"/><rect x="470" y="112" width="120" height="50" rx="4"/></g>
+<rect x="6" y="52" width="112" height="72" rx="4" fill="#eef4fc" stroke="#2370cd"/>
+<g fill="#fff4ec" stroke="#f47230"><rect x="630" y="14" width="124" height="50" rx="4"/><rect x="630" y="112" width="124" height="50" rx="4"/></g>
+<g text-anchor="middle" font-weight="600"><text x="62" y="76">Trips CSV</text><text x="62" y="90">in HDFS</text>
+<text x="210" y="34">Job 1 mapper</text><text x="358" y="34">Combiner</text><text x="530" y="34">3 reducers</text><text x="692" y="34">Bins + thresholds</text>
+<text x="210" y="132">Job 2 mapper</text><text x="358" y="132">Combiner</text><text x="530" y="132">3 reducers</text><text x="692" y="132">Final CSV</text></g>
+<g text-anchor="middle" fill="#555" font-size="9.2"><text x="62" y="108">7 blocks, 2 replicas</text>
+<text x="210" y="50">one record per trip</text><text x="358" y="50">add up same keys</text><text x="530" y="50">sums, mean + 3σ</text><text x="692" y="50">5,808 bins</text>
+<text x="210" y="148">fpm &gt; threshold?</text><text x="358" y="148">add up counts</text><text x="530" y="148">anomalies per bin</text><text x="692" y="148">same 9 columns as Phase 1</text>
+<text x="444" y="10">shuffle</text><text x="444" y="108">shuffle</text></g>
+<g stroke="#555" fill="none" marker-end="url(#a)"><path d="M118,74 L134,74 L134,39 L149,39"/><path d="M118,102 L134,102 L134,137 L149,137"/>
+<path d="M270,39 L297,39"/><path d="M418,39 L469,39"/><path d="M590,39 L629,39"/><path d="M270,137 L297,137"/><path d="M418,137 L469,137"/><path d="M590,137 L629,137"/>
+<path d="M692,64 L692,88 L210,88 L210,111" stroke-dasharray="4 3"/></g>
+<text x="444" y="84" text-anchor="middle" fill="#555" font-size="9.2">thresholds.tsv is sent to every Job 2 mapper</text>
+</svg>
+</div>
+<p class="cap">Figure 2. The two-job pipeline. The threshold of a bin is unknown until all its trips are aggregated, so a second job must read the trips again.</p>
+<ul>
+<li><b>Job 1 mapper</b> (<code>src/phase3/aggregate_mapper.cpp</code>): one line per trip, <code>B&lt;bin&gt; ⇥ trips,Σdistance,Σfare,Σtotal,Σtip%,Σfpm,Σfpm²,hard,max_fpm</code>. The value holds only sums, counts and a maximum, so partial results can be combined in any order. Averages are never averaged. The reducer divides at the end and adds the threshold.</li>
+<li><b>Job 2 mapper</b> (<code>anomaly_mapper.cpp</code>): emits <code>B&lt;bin&gt; ⇥ 1</code> only for a trip above its bin's threshold.</li>
+<li><b>Cluster.</b> 3 workers, each with a DataNode and a NodeManager (768 MB, 1 vcore), replication 2, block size 128 MB, input split at most 64 MB (2, 4 and 6 map tasks for the three inputs), compressed map output. The ApplicationMaster occupies one worker, so <b>about 2 tasks run at the same time</b>.</li>
+<li><b>Programming models.</b> Besides OpenMP, MPI and Hadoop, <code>std_thread_analytics.cpp</code> solves the same problem with C++ <code>std::thread</code>. With 4 threads its kernel takes 0.007008 / 0.037970 / 0.056592 s for the three inputs (median of 5), and its checksums equal Phase 1.</li>
+</ul>
+
+<h3>4.2 Correctness</h3>
+<p>The mapper, combiner and reducers were first tested with a local <code>cat | mapper | sort | reducer</code> run. Then each of the 9 timed Hadoop runs was compared bin by bin with the serial and MPI outputs of the same repetition, and its totals with the Phase 1 reference.</p>
+<table class="avoid">
+<tr><th>Dataset (3 runs each)</th><th>Bins compared</th><th class="l">Hadoop vs. serial (and OpenMP*)</th><th class="l">Hadoop vs. MPI</th><th class="l">Totals vs. Phase 1</th></tr>
+<tr><td>100 MB</td><td>4,872</td><td class="l">3 / 3 PASS, 0 mismatches</td><td class="l">3 / 3 PASS, 0 mismatches</td><td class="l">3 / 3 PASS</td></tr>
+<tr><td>500 MB</td><td>5,655</td><td class="l">3 / 3 PASS, 0 mismatches</td><td class="l">3 / 3 PASS, 0 mismatches</td><td class="l">3 / 3 PASS</td></tr>
+<tr><td>Full</td><td>5,808</td><td class="l">3 / 3 PASS, 0 mismatches</td><td class="l">3 / 3 PASS, 0 mismatches</td><td class="l">3 / 3 PASS</td></tr>
+</table>
+<p class="cap">Table 4. Correctness (<code>results/phase3/verification.txt</code>). *The OpenMP program checks itself against the serial kernel in every run. Counts must be equal. Sums may differ only by text rounding (1e-5 for averages, 0.011 for dollar totals).</p>
+
+<h2>5. Cross-Model Comparison</h2>
+<div class="fig"><img src="../plots/phase3_comparison.png" alt="Runtime of the four models" style="width:80%"></div>
+<p class="cap">Figure 3. Median time on the same VM. The axis is logarithmic because Hadoop is two orders of magnitude slower.</p>
+<table class="avoid">
+<tr><th>Input</th><th>Serial (s)</th><th>OpenMP, 4 threads (s)</th><th>MPI, 4 processes (s)</th><th>Hadoop, 2 jobs (s)</th><th>HDFS upload (s)</th><th>Hadoop / serial</th></tr>
+<tr><td>100 MB</td><td>0.239</td><td>0.228</td><td><b>0.142</b></td><td>77.8</td><td>8.8</td><td>325×</td></tr>
+<tr><td>500 MB</td><td>1.070</td><td>1.016</td><td><b>0.438</b></td><td>157.6</td><td>12.7</td><td>147×</td></tr>
+<tr><td>Full (810 MB)</td><td>2.036</td><td>1.933</td><td><b>0.801</b></td><td>232.3</td><td>45.5</td><td>114×</td></tr>
+<tr class="dim"><td>Full, kernel only</td><td>0.186</td><td>0.070</td><td>0.076</td><td>–</td><td>–</td><td>–</td></tr>
+</table>
+<p class="cap">Table 5. Whole-program times: load + compute for serial and OpenMP, distribute + compute for MPI, both jobs for Hadoop. Source: <code>results/phase3/comparison_summary.csv</code>.</p>
+<p><b>Loading decides the ranking of the first three.</b> On the full file the OpenMP kernel is 2.7× faster than the serial one, but the whole program is only 1.05× faster, because one thread still parses the CSV and that is 91% of the serial time. MPI parses in parallel, so its whole program is 2.5× faster. This is Amdahl's law applied to the complete program instead of the kernel.</p>
+<h3>5.1 Why Hadoop is slower on small inputs</h3>
+<ul>
+<li><b>Fixed cost.</b> A straight line through the 100 MB and full results gives about <b>56 s + 0.22 s per MB</b>. The 56 s pay for two job submissions, two ApplicationMasters, a new container for every task, and commits. The serial program finishes 100 MB in 0.24 s.</li>
+<li><b>Text records.</b> Job 1 turns 23.6 million trips into <b>3.12 GB</b> of text key/value pairs that are written through pipes, sorted and combined. Job 2 reads the same file but emits only 26,484 records. In the median full run the map tasks of Job 1 used 290.5 s in total and those of Job 2 only 56.7 s, so most of the time goes into producing and sorting records, not into reading or arithmetic.</li>
+<li><b>Little parallelism.</b> Three "nodes" share 4 vCPUs and one disk, and only about 2 tasks run at once.</li>
+</ul>
+<h3>5.2 When would Hadoop win? (estimate, not a measurement)</h3>
+<p><b>On this cluster, never through size alone:</b> each extra MB costs Hadoop about 86× more than the serial program, so both the fixed cost and the slope are higher. Hadoop needs more machines <i>and</i> data that one machine cannot handle comfortably:</p>
+<ul>
+<li><b>Memory.</b> The serial program keeps 18 bytes per trip in RAM, about half of the CSV size. This VM would run out of memory at roughly 15 GB of CSV. HDFS and MapReduce have no such limit.</li>
+<li><b>Throughput.</b> One Hadoop map slot processes about 2.3 MB/s for both jobs. The serial program reached about 400 MB/s, but only because the file was already in the page cache. If a larger file must come from a disk at 150 MB/s (assumed), about 64 slots are needed only to match it. With 128 slots (for example 16 nodes × 8 cores) and perfect scaling, the 56 s fixed cost would be recovered at about <b>17 GB</b>.</li>
+</ul>
+<p>We therefore expect Hadoop to pay off from tens of gigabytes on a cluster of ten or more real nodes, and clearly at terabyte scale.</p>
+<p class="note"><b>Measurement noise.</b> The three full Hadoop runs took 229.0, 232.3 and 252.5 s. Uploads varied between 26.3 and 48.9 s, and one serial load took 13.1 s instead of 1.8 s, probably because the Hadoop runs had pushed the file out of the page cache. This is why we report medians.</p>
+
+<h2>6. Combiner Experiment</h2>
+<table class="avoid">
+<tr><th>Job 1 counter (100 MB input)</th><th>Without combiner</th><th>With combiner</th><th>Change</th></tr>
+<tr><td>Map output records</td><td>2,914,997</td><td>2,914,997</td><td>same</td></tr>
+<tr><td>Combine input records</td><td>0</td><td>2,935,418</td><td></td></tr>
+<tr><td>Combine output records</td><td>0</td><td>29,142</td><td></td></tr>
+<tr><td><b>Reduce shuffle bytes</b></td><td><b>99,261,761</b></td><td><b>517,449</b></td><td><b>192× less</b></td></tr>
+<tr><td>Reduce input records</td><td>2,914,997</td><td>8,721</td><td>334× less</td></tr>
+<tr><td>Spilled records</td><td>8,744,991</td><td>37,863</td><td>231× less</td></tr>
+<tr><td>CPU time of all tasks (s)</td><td>107.8</td><td>42.6</td><td>2.5× less</td></tr>
+</table>
+<p class="cap">Table 6. One run per setting. The counters are the result here; we do not claim a speedup from single runs. Both outputs are identical (4,872 bins, PASS).</p>
+<p>The mappers emit the same records in both cases. Without a combiner every trip crosses the network to a reducer. With it, each map task sends at most one record per bin, so shuffle traffic depends on <b>bins × map tasks</b> and not on trips. On the full file 3.12 GB of map output became only 1.84 MB of shuffle. This is the same idea as the private bins in OpenMP and the bin messages in MPI: aggregate locally, then exchange small summaries. The combiner reads 20,421 more records than the mappers wrote because Hadoop runs it again when it merges spill files. That is safe only because our operations are associative and commutative.</p>
+
+<h2>7. HDFS and Replication</h2>
+<p>The full file is stored as <b>7 blocks</b>: six of 128 MB (134,217,728 bytes) and one of 4,229,540 bytes. We changed the replication factor with <code>hdfs dfs -setrep -w</code> and read the state with <code>hdfs fsck -files -blocks -locations</code>.</p>
+<table class="avoid">
+<tr><th>Step</th><th>Replication factor</th><th>Blocks</th><th>Replicas</th><th>DataNodes holding blocks</th><th>Disk space used (bytes)</th><th>Status</th></tr>
+<tr><td>1. initial</td><td>2</td><td>7</td><td>14</td><td>3 of 3</td><td>1,619,071,816</td><td>HEALTHY</td></tr>
+<tr><td>2. increase</td><td>3</td><td>7</td><td>21</td><td>3 of 3</td><td>2,428,607,724</td><td>HEALTHY</td></tr>
+<tr><td>3. decrease</td><td>1</td><td>7</td><td>7</td><td>3 of 3</td><td>809,535,908</td><td>HEALTHY</td></tr>
+<tr><td>4. restore</td><td>2</td><td>7</td><td>14</td><td>3 of 3</td><td>1,619,071,816</td><td>HEALTHY</td></tr>
+</table>
+<p class="cap">Table 7. Effect of the replication factor (<code>results/phase3/replication_experiment/</code>).</p>
+<p>The number of blocks never changes, only the number of copies. "HEALTHY" means that every block has at least one live copy, not that the data is safe: at factor 1 the file is healthy, but losing any one worker would lose blocks. Factor 3 puts a copy of every block on every worker, so every map task could read locally, at 3× the disk space.</p>
+
+<h2>8. Failure Experiment</h2>
+<p>We started the job on the full file, with a small artificial delay in the mappers so that it ran long enough, and then stopped <code>worker2</code> with <code>docker stop</code>. This killed a DataNode and a NodeManager together. <code>worker2</code> held one replica of <b>all 7</b> input blocks and was running a map task.</p>
+<div class="fig"><img src="../plots/phase3_failure_timeline.png" alt="Task attempts in the failure experiment" style="width:86%"></div>
+<p class="cap">Figure 4. Task attempts of Job 1 (<code>attempts.csv</code>). Two speculative attempts that never started are not drawn. Times include the artificial delay and are not performance results.</p>
+<table class="avoid">
+<tr><th>Moment</th><th>Live DataNodes</th><th>Average replication</th><th class="l">What <code>hdfs fsck</code> and YARN showed</th></tr>
+<tr><td>Before the failure (20:09:24)</td><td>3</td><td>2.0</td><td class="l">All 7 blocks have 2 replicas</td></tr>
+<tr><td>Worker lost (20:10:12)</td><td>2</td><td>1.0</td><td class="l"><b>7 of 7 blocks under-replicated</b>, 1 live copy each; <code>worker2</code> LOST in YARN</td></tr>
+<tr><td>Next sample (27 s after the first with 2 live nodes)</td><td>2</td><td>2.0</td><td class="l">0 under-replicated: all 7 blocks copied between the two survivors</td></tr>
+<tr><td>Job finished</td><td>2</td><td>2.0</td><td class="l">All blocks on <code>worker1</code> and <code>worker3</code>; result PASS</td></tr>
+<tr><td>Worker restarted</td><td>3</td><td>2.0</td><td class="l">0 under-replicated, 0 over-replicated: the extra old copies were removed</td></tr>
+</table>
+<p class="cap">Table 8. HDFS before, during and after the failure. The appendix shows the web pages of both states.</p>
+<ul>
+<li><b>Failed and retried tasks.</b> Job 1 launched 8 map attempts for 6 map tasks. Map 1 <b>FAILED</b> on <code>worker2</code> (exit code 143) and its second attempt finished on <code>worker3</code>. Map 2 was <b>KILLED</b> because its container was on the lost node, and it also finished on <code>worker3</code>. All 6 maps and 3 reduces finished.</li>
+<li><b>Correct result.</b> The final output still equals the serial and Phase 1 results: 5,808 bins, 0 mismatches.</li>
+<li><b>Slower, not wrong.</b> After the failure, only <code>worker3</code> had room for tasks, because the ApplicationMaster occupied most of <code>worker1</code>. The remaining maps ran one after another.</li>
+</ul>
+<div class="box"><b>Partial failure.</b> In one program on one machine, everything fails together. In a distributed system one part fails while the rest continues, and <b>the others cannot observe the failure directly; they only notice silence</b>. The NameNode still listed <code>worker2</code> as live just after we stopped it, and declared it dead only when its heartbeats had been missing for about 30 s. A slow worker would look exactly the same during that time. We lowered this timeout for the demo; Hadoop's default is about 10 minutes, because wrongly declaring a slow node dead causes useless copying. Hadoop can act on a suspicion safely because its tasks can be repeated: if the "dead" worker were still alive, only one attempt's output would be accepted. Our MPI program has no such protection: if one rank dies, the whole run is lost.</div>
+
+<h2>9. Consistency and Replication</h2>
+<h3>9.1 What HDFS and our pipeline guarantee</h3>
+<ul>
+<li><b>One authority for metadata.</b> All namespace changes go through one NameNode, which puts them in one order. A client that opens a file after it was closed sees the complete file. This is a strong guarantee, close to a <i>primary-based</i> protocol, and it costs a single point that every operation depends on.</li>
+<li><b>Write once, one writer.</b> A file has one writer at a time and existing bytes cannot be changed. Two replicas can therefore never hold two different valid updates of the same data. HDFS avoids write conflicts instead of resolving them.</li>
+<li><b>Synchronous writes, delayed repair.</b> A block is written through a pipeline of DataNodes, and the client gets its acknowledgement after all nodes in the pipeline have received the data. The <i>number</i> of copies is only <b>eventually</b> correct: in Table 8 it was 1 instead of 2 for a short time, and readers still got correct data.</li>
+<li><b>Our pipeline.</b> The input never changes during a run. Task output becomes visible only when the attempt commits, so the failed attempt in Section 8 left nothing behind. Job 2 starts after Job 1 has committed, so it never sees partial thresholds.</li>
+</ul>
+<h3>9.2 Stale replicas and failed nodes</h3>
+<ul>
+<li><b>Stale replica.</b> If a DataNode misses part of a write, its copy is out of date. Every block has a <i>generation stamp</i> that is increased when a write pipeline is repaired. When the node returns, its block report shows the old stamp, and the NameNode discards that copy. Checksums detect damaged copies in a similar way, and the client then reads another replica.</li>
+<li><b>Our case.</b> When <code>worker2</code> returned, its copies were not stale, because the file had not changed, but they were a third copy. The NameNode brought every block back to 2.</li>
+<li><b>What can still be lost.</b> With replication 2 we survive one failure at a time. If a second worker had failed before the copying ended, some blocks would have had no replica. If the NameNode fails, our cluster stops, because we have no standby.</li>
+</ul>
+<h3>9.3 The cost of stronger guarantees</h3>
+<table class="avoid">
+<tr><th class="l">Stronger guarantee</th><th class="l">Cost</th></tr>
+<tr><td class="l">Survive 2 worker failures (factor 3)</td><td class="l">2.43 GB instead of 1.62 GB for our file (Table 7), and one more network copy for each write</td></tr>
+<tr><td class="l">Data on disk before each acknowledgement (<code>hsync</code>)</td><td class="l">Every write waits for the slowest disk in the pipeline</td></tr>
+<tr><td class="l">Files that can be updated, with every read seeing the latest write</td><td class="l">Locks or quorums with R + W &gt; N: each read or write contacts several replicas, and during a network partition some requests must be refused</td></tr>
+<tr><td class="l">Survive a NameNode failure</td><td class="l">A standby NameNode and a majority of journal nodes that confirm every metadata change</td></tr>
+</table>
+<p>For batch analytics on data that never changes, these costs would buy nothing we need. HDFS's weaker but simpler model is the right choice here. A payment system would need the opposite choice.</p>
+
+<h2>10. Bonus Work</h2>
+<ul>
+<li><b>Second MapReduce job.</b> Job 2 extends the analysis with per-bin statistical anomalies.</li>
+<li><b>TCP query service.</b> <code>hadoop_query_server</code> loads the final Hadoop CSV and answers <code>PING</code>, <code>SUMMARY</code> and <code>GET zone hour</code>. For example, <code>GET 161 18</code> returns 100,613 trips. The client has a timeout for connecting, sending and receiving. In the Phase 2 experiments a slow server and a frozen server both appeared to the client as <code>TIMEOUT</code> after 2 s. This is the same ambiguity that the NameNode faced in Section 8.</li>
+</ul>
+
+<h2>11. Limitations and Lessons Learned</h2>
+<p><b>Limitations of MapReduce</b></p>
+<ol>
+<li><b>High fixed cost.</b> About 56 s of overhead in our setup makes it unsuitable for small inputs and interactive questions.</li>
+<li><b>No memory between jobs.</b> Job 2 reads and parses the whole CSV again because nothing stays in RAM. An iterative algorithm such as PageRank would pay this in every iteration. Spark avoids it by caching data in memory.</li>
+<li><b>Rigid model.</b> Everything must become key/value pairs, sorted between map and reduce. We did not need sorted output, but Job 1 still sorted 3.12 GB of text.</li>
+</ol>
+<p><b>Limitations of our experiments.</b> All "nodes" are containers on one laptop VM, so there is no real network, the workers compete for the same disk and CPU, and stopping a container is gentler than losing a machine. Phase 1 timings come from Windows and Phase 2 and 3 timings from the VM, so only Table 5 compares all the models directly.</p>
+<p><b>Lessons learned</b></p>
+<ul>
+<li><b>Local aggregation is the common key.</b> Private bins (OpenMP), bin messages (MPI) and the combiner (Hadoop) are the same idea: combine data where it is produced and exchange only small summaries.</li>
+<li><b>Measure the whole program.</b> A 2.7× faster kernel gave a 1.05× faster program, because loading was still serial.</li>
+<li><b>Choose the tool by the problem.</b> For 810 MB on one machine, MPI or OpenMP is the right tool. Hadoop offers what they lack: data larger than memory and recovery from failures.</li>
+<li><b>Verify every run.</b> Checking each output against the Phase 1 checksums let us trust the results even after we had stopped a worker in the middle of a job.</li>
+</ul>
+<p class="note"><b>Reproduce Phase 3:</b> <code>bash scripts/phase3/run_all_experiments.sh</code> starts the cluster and runs every experiment in Sections 4 to 8. See <code>README.md</code> for the requirements and the single steps. Evidence: <code>results/phase3/</code>.</p>
+
+<h2>Appendix: NameNode and YARN Web Pages</h2>
+<p>We took these screenshots after the timed experiments. No job was running, and we stopped <code>worker2</code> a second time to show how both web pages report it.</p>
+<div class="avoid shots"><img src="../results/phase3/screenshots/namenode_ui_3_workers.png" alt="NameNode page with three live DataNodes"><p class="cap">(a) NameNode, all 3 DataNodes in service. <code>worker2</code> holds 0 blocks because its blocks were copied to the other two workers during the failure experiment.</p></div>
+<div class="avoid shots"><img src="../results/phase3/screenshots/namenode_ui_worker2_down.png" alt="NameNode page with worker2 down"><p class="cap">(b) NameNode after <code>worker2</code> stopped: it is marked down, with the time of its last heartbeat.</p></div>
+<div class="two avoid shots">
+<div><img src="../results/phase3/screenshots/yarn_ui_3_workers.png" alt="YARN page with three active nodes"><p class="cap">(c) YARN with 3 active nodes. The 1 lost node is <code>worker2</code> from the failure experiment; it later registered again as a new node.</p></div>
+<div><img src="../results/phase3/screenshots/yarn_ui_worker2_lost.png" alt="YARN page with two active nodes"><p class="cap">(d) YARN after <code>worker2</code> stopped again: 2 active nodes and 2 lost, so only 2 workers can run tasks.</p></div>
+</div>
+<p class="cap">Figure 5. Web pages of the cluster (ports 9870 and 8088).</p>
+
+</body>
+</html>

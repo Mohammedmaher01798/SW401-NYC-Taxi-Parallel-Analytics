@@ -1,0 +1,68 @@
+===== untimed Hadoop warm-up =====
+===== 100mb / repetition 1 =====
+VERIFY,100mb_r1_hadoop_vs_serial,PASS,bins=4872,mismatched_bins=0
+VERIFY,100mb_r1_hadoop_vs_mpi,PASS,bins=4872,mismatched_bins=0
+VERIFY,100mb_r1_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,100mb_r1_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,8.710722
+HADOOP_PIPELINE_SECONDS,91.737701
+===== 100mb / repetition 2 =====
+VERIFY,100mb_r2_hadoop_vs_serial,PASS,bins=4872,mismatched_bins=0
+VERIFY,100mb_r2_hadoop_vs_mpi,PASS,bins=4872,mismatched_bins=0
+VERIFY,100mb_r2_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,100mb_r2_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,9.708389
+HADOOP_PIPELINE_SECONDS,77.786094
+===== 100mb / repetition 3 =====
+VERIFY,100mb_r3_hadoop_vs_serial,PASS,bins=4872,mismatched_bins=0
+VERIFY,100mb_r3_hadoop_vs_mpi,PASS,bins=4872,mismatched_bins=0
+VERIFY,100mb_r3_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,100mb_r3_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,8.812127
+HADOOP_PIPELINE_SECONDS,76.927472
+===== 500mb / repetition 1 =====
+VERIFY,500mb_r1_hadoop_vs_serial,PASS,bins=5655,mismatched_bins=0
+VERIFY,500mb_r1_hadoop_vs_mpi,PASS,bins=5655,mismatched_bins=0
+VERIFY,500mb_r1_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,500mb_r1_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,19.967132
+HADOOP_PIPELINE_SECONDS,157.616592
+===== 500mb / repetition 2 =====
+VERIFY,500mb_r2_hadoop_vs_serial,PASS,bins=5655,mismatched_bins=0
+VERIFY,500mb_r2_hadoop_vs_mpi,PASS,bins=5655,mismatched_bins=0
+VERIFY,500mb_r2_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,500mb_r2_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,12.711042
+HADOOP_PIPELINE_SECONDS,153.620109
+===== 500mb / repetition 3 =====
+VERIFY,500mb_r3_hadoop_vs_serial,PASS,bins=5655,mismatched_bins=0
+VERIFY,500mb_r3_hadoop_vs_mpi,PASS,bins=5655,mismatched_bins=0
+VERIFY,500mb_r3_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,500mb_r3_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,11.984750
+HADOOP_PIPELINE_SECONDS,161.782026
+===== full / repetition 1 =====
+VERIFY,full_r1_hadoop_vs_serial,PASS,bins=5808,mismatched_bins=0
+VERIFY,full_r1_hadoop_vs_mpi,PASS,bins=5808,mismatched_bins=0
+VERIFY,full_r1_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,full_r1_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,48.884188
+HADOOP_PIPELINE_SECONDS,232.342599
+===== full / repetition 2 =====
+VERIFY,full_r2_hadoop_vs_serial,PASS,bins=5808,mismatched_bins=0
+VERIFY,full_r2_hadoop_vs_mpi,PASS,bins=5808,mismatched_bins=0
+VERIFY,full_r2_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,full_r2_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,45.488533
+HADOOP_PIPELINE_SECONDS,252.465337
+===== full / repetition 3 =====
+VERIFY,full_r3_hadoop_vs_serial,PASS,bins=5808,mismatched_bins=0
+VERIFY,full_r3_hadoop_vs_mpi,PASS,bins=5808,mismatched_bins=0
+VERIFY,full_r3_hadoop_vs_serial,PASS,mismatches=0
+VERIFY,full_r3_hadoop_vs_phase1_reference,PASS,mismatches=0
+HDFS_UPLOAD_SECONDS,26.331828
+HADOOP_PIPELINE_SECONDS,228.965545
+COMPARISON_CSV,results/phase3/comparison_summary.csv
+Matplotlib is building the font cache; this may take a moment.
+PLOT_CREATED,plots/phase3_comparison.png
+Completed. Review results/phase3/comparison_summary.csv and results/phase3/verification.txt

@@ -1,0 +1,4 @@
+Replication 1 set: /user/taxi/phase3/replication_test/clean_full.csv
+Waiting for /user/taxi/phase3/replication_test/clean_full.csv ...
+WARNING: the waiting time may be long for DECREASING the number of replications.
+. done

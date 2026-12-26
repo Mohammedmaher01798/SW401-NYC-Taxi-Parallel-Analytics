@@ -1,0 +1,6 @@
+2026-12-26 20:09:18 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.18.0.3:8032
+Total Nodes:3
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+   worker2:39793	        RUNNING	     worker2:8042	                           1
+   worker3:45169	        RUNNING	     worker3:8042	                           1
+   worker1:45189	        RUNNING	     worker1:8042	                           1

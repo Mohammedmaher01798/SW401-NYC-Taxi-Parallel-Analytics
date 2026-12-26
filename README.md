@@ -1,4 +1,17 @@
-# SW 401 – Parallel & Distributed Systems: Phase 1 (Parallel Foundations)
+# SW 401 – Parallel & Distributed Systems: NYC Taxi Analytics
+
+One analytics problem solved with a serial program, OpenMP, MPI, C++ threads and Hadoop MapReduce. All versions give the same result.
+
+| Part | Report | Section |
+| :--- | :--- | :--- |
+| **Whole project** | [`report_final.pdf`](report_final.pdf) | |
+| Phase 1: serial + OpenMP | [`report.pdf`](report.pdf) | [below](#phase-1-parallel-foundations) |
+| Phase 2: MPI | [`report_phase2.pdf`](report_phase2.pdf) | [below](#phase-2-scaling-across-nodes-mpi) |
+| Phase 3: Hadoop | [`report_final.pdf`](report_final.pdf) | [below](#phase-3-resilience-and-big-data-hadoop) |
+
+---
+
+# Phase 1: Parallel Foundations
 
 Spatial and time-series analytics plus fare-per-mile anomaly detection on **23.59 million NYC TLC Yellow Taxi trip records** (Jan–Aug 2023), implemented in C++17 with a verified sequential baseline and OpenMP shared-memory parallelization.
 
@@ -196,3 +209,69 @@ Options:
 - **Weak scaling** (2.9 M rows per process): efficiency 0.63 at 2 and 0.55 at 4 processes. See [`plots/weak_scaling_graph.png`](plots/weak_scaling_graph.png).
 - **Ping-pong:** about 0.25 µs one-way latency and a peak of about 7.7 GB/s at 512 KB, with a protocol step at 4 KB. Our 306 KB reduction message is bandwidth-bound. See [`docs/phase2_member_B.md`](docs/phase2_member_B.md).
 - **Overlap:** non-blocking `MPI_Isend`/`MPI_Irecv` gave no measurable gain over blocking on a single node; the differences are within the measurement noise.
+
+---
+
+# Phase 3: Resilience and Big Data (Hadoop)
+
+The same computation as two Hadoop Streaming jobs with C++ mappers and reducers, on a Docker cluster with HDFS, YARN and three workers.
+
+**Report:** [`report_final.pdf`](report_final.pdf) (source: [`docs/final_report.html`](docs/final_report.html)).
+
+## New files
+
+```text
+src/phase3/
+├── aggregate_mapper.cpp / aggregate_combiner.cpp / aggregate_reducer.cpp   # Job 1: per-bin sums + mean + 3 sigma thresholds
+├── anomaly_mapper.cpp / count_reducer.cpp                                  # Job 2: statistical anomalies per bin
+├── std_thread_analytics.cpp      # the same computation with C++ std::thread
+└── hadoop_query_server.cpp / hadoop_query_client.cpp   # TCP query service over the Hadoop result (bonus)
+docker/phase3/                    # 1 NameNode, 1 ResourceManager, 3 workers (DataNode + NodeManager)
+scripts/phase3/
+├── run_all_experiments.sh        # everything below, in order
+├── start_cluster.sh / stop_cluster.sh / start_worker.sh / stop_worker.sh
+├── run_hadoop.sh                 # one run of the two-job pipeline
+├── run_local_tests.sh            # cat | mapper | sort | reducer, without Hadoop
+├── run_comparison.sh             # serial / OpenMP / MPI / Hadoop, 3 repetitions, median
+├── run_combiner_experiment.sh    # job counters with and without the combiner
+├── run_replication_experiment.sh # hdfs setrep 2 -> 3 -> 1 -> 2 with fsck
+└── run_failure_experiment.sh     # stops a worker during a job and checks the result
+results/phase3/                   # logs, job counters, fsck reports and summaries of the runs in the report
+```
+
+## Reproduce
+
+Requirements: Linux, 4 CPUs, 8 GB RAM, Docker with the Compose plugin, `g++`, Open MPI and `python3-matplotlib`. The three CSV files must be real files in `data/` (see [Dataset & Preprocessing](#dataset--preprocessing)); Docker cannot follow symbolic links.
+
+```bash
+bash scripts/phase3/run_all_experiments.sh
+```
+
+This starts the cluster and runs every Phase 3 experiment. If it is interrupted, run it again: finished steps are skipped. To repeat a finished step, delete its file in `results/phase3/.done/`. For the comparison, also delete `results/phase3/comparison_logs/`.
+
+Single steps:
+
+```bash
+bash scripts/phase3/start_cluster.sh                                          # NameNode UI :9870, YARN UI :8088
+bash scripts/phase3/run_hadoop.sh data/sample_100mb.csv demo yes clean        # dataset, label, combiner yes/no, keep/clean HDFS files
+bash scripts/phase3/run_hadoop_query_service.sh results/phase3/runs/20261226_194650_420721625_full_r1/hadoop_results.csv 5050
+bin/phase3/hadoop_query_client 127.0.0.1 5050 GET 161 18                      # in a second terminal
+bash scripts/phase3/stop_cluster.sh                                           # --remove also deletes the HDFS data
+```
+
+## Results (Kali Linux VM, 4 vCPUs, Hadoop 3.5.0, median of 3)
+
+| Input | Serial (s) | OpenMP, 4 threads (s) | MPI, 4 processes (s) | Hadoop, 2 jobs (s) | HDFS upload (s) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| 100 MB | 0.239 | 0.228 | **0.142** | 77.8 | 8.8 |
+| 500 MB | 1.070 | 1.016 | **0.438** | 157.6 | 12.7 |
+| Full (810 MB) | 2.036 | 1.933 | **0.801** | 232.3 | 45.5 |
+
+Times cover the whole program (load + compute), so they differ from the kernel-only times of Phases 1 and 2.
+
+![Runtime of the four models](plots/phase3_comparison.png)
+
+- **Correctness:** all 9 timed Hadoop runs match the serial and MPI results in every bin and the Phase 1 checksums ([`verification.txt`](results/phase3/verification.txt)).
+- **Combiner (100 MB):** shuffle traffic fell from 99,261,761 to 517,449 bytes (192× less), with identical results.
+- **HDFS:** the full file has 7 blocks and uses 1.62 GB with replication 2, 2.43 GB with 3 and 0.81 GB with 1.
+- **Worker failure:** we stopped one worker during a job on the full file. Its two map tasks were repeated on another worker, HDFS restored all 7 blocks to 2 replicas, and the result was still correct ([`failure_summary.txt`](results/phase3/failure_experiment/failure_summary.txt)).

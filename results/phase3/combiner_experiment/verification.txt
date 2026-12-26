@@ -1,0 +1,1 @@
+VERIFY,combiner_off_vs_on,PASS,bins=4872,mismatched_bins=0

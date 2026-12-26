@@ -1,0 +1,12 @@
+dataset=data/clean_full.csv
+stopped_worker=worker2
+job1=job_1798313279151_0025
+ATTEMPTS,MAP,FAILED,1
+ATTEMPTS,MAP,FINISHED,6
+ATTEMPTS,MAP,KILLED,3
+ATTEMPTS,REDUCE,FINISHED,3
+BLOCKS,total=7,re_replicated=7
+Failed map tasks=1
+Killed map tasks=3
+Launched map tasks=8
+Launched reduce tasks=3

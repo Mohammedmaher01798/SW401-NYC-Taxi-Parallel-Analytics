@@ -1,0 +1,4 @@
+dataset,size_bytes,serial_load_seconds,serial_compute_seconds,serial_total_seconds,openmp_load_seconds,openmp_4_threads_compute_seconds,openmp_total_seconds,mpi_distribute_seconds,mpi_4_processes_compute_seconds,mpi_total_seconds,hadoop_hdfs_upload_seconds,hadoop_2_job_pipeline_seconds,hadoop_end_to_end_seconds,serial_total_over_hadoop_pipeline_speedup,serial_total_over_hadoop_end_to_end_speedup
+100mb,100023489,0.219100,0.020136,0.239236,0.218000,0.009724,0.227724,0.131892,0.010134,0.142026,8.812127,77.786094,86.598221,0.003076,0.002763
+500mb,499963267,0.970000,0.100355,1.070355,0.977000,0.039065,1.016065,0.396563,0.041598,0.438161,12.711042,157.616592,170.327634,0.006791,0.006284
+full,809535908,1.849400,0.186491,2.035891,1.863000,0.070221,1.933221,0.724129,0.076440,0.800569,45.488533,232.342599,277.831132,0.008762,0.007328

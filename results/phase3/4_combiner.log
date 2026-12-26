@@ -1,0 +1,7 @@
+Running without the combiner...
+Running with the combiner...
+VERIFY,combiner_off_vs_on,PASS,bins=4872,mismatched_bins=0
+COMBINER_COUNTERS_CSV,results/phase3/combiner_experiment/combiner_counters.csv
+configuration,map_input_records,map_output_records,combine_input_records,combine_output_records,reduce_shuffle_bytes
+without_combiner,2914998,2914997,0,0,99261761
+with_combiner,2914998,2914997,2935418,29142,517449

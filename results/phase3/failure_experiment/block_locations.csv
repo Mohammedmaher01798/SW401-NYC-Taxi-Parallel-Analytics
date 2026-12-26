@@ -1,0 +1,8 @@
+block,before_failure,after_job,re_replicated
+blk_1073742231,worker2 worker3,worker1 worker3,yes
+blk_1073742232,worker1 worker2,worker1 worker3,yes
+blk_1073742233,worker1 worker2,worker1 worker3,yes
+blk_1073742234,worker2 worker3,worker1 worker3,yes
+blk_1073742235,worker2 worker3,worker1 worker3,yes
+blk_1073742236,worker1 worker2,worker1 worker3,yes
+blk_1073742237,worker2 worker3,worker1 worker3,yes

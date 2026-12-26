@@ -1,0 +1,14 @@
+attempt,type,worker,start_s,end_s,outcome,reason
+attempt_1798313279151_0025_m_000000_0,MAP,worker3,249.1,327.4,FINISHED,
+attempt_1798313279151_0025_m_000001_0,MAP,worker2,2.3,47.3,FAILED,[2026-12-26 20:09:36.683]Container killed on request. Exit code is 143 [2026-12-26 20:09:36.732]Container exited with a non-zero exit code 143. [2026-12-26 20:09:36.732]Killed by external signal
+attempt_1798313279151_0025_m_000001_1,MAP,worker3,90.7,173.3,FINISHED,
+attempt_1798313279151_0025_m_000002_0,MAP,worker2,374.7,374.7,KILLED,TaskAttempt killed because it ran on unusable nodeworker2:39793 Container released on a *lost* node Container launch failed for container_1798313279151_0025_01_000005 : java.net.NoRouteToHostException
+attempt_1798313279151_0025_m_000002_1,MAP,worker3,405.8,480.6,FINISHED,
+attempt_1798313279151_0025_m_000002_2,MAP,,,,KILLED,Speculation: attempt_1798313279151_0025_m_000002_1 succeeded first!
+attempt_1798313279151_0025_m_000003_0,MAP,worker3,328.3,404.3,FINISHED,
+attempt_1798313279151_0025_m_000003_1,MAP,,,,KILLED,Speculation: attempt_1798313279151_0025_m_000003_0 succeeded first!
+attempt_1798313279151_0025_m_000004_0,MAP,worker3,2.3,83.6,FINISHED,
+attempt_1798313279151_0025_m_000005_0,MAP,worker3,173.8,248.0,FINISHED,
+attempt_1798313279151_0025_r_000000_0,REDUCE,worker3,481.7,485.7,FINISHED,
+attempt_1798313279151_0025_r_000001_0,REDUCE,worker3,486.7,490.4,FINISHED,
+attempt_1798313279151_0025_r_000002_0,REDUCE,worker3,491.7,495.5,FINISHED,

@@ -1,0 +1,3 @@
+configuration,map_input_records,map_output_records,combine_input_records,combine_output_records,reduce_shuffle_bytes
+without_combiner,2914998,2914997,0,0,99261761
+with_combiner,2914998,2914997,2935418,29142,517449
