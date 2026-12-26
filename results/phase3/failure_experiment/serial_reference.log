@@ -1,0 +1,6 @@
+DATASET,data/clean_full.csv,rows=23592248
+LOAD_SECONDS,1.6503
+SEQ_TIME,1,0.167623,pass1=0.131726,pass2=0.035895
+SEQ_MEDIAN,0.167623,pass1=0.131726,pass2=0.035895
+CHECKSUM,trips=23592248,total_fare=460207047.62,total_revenue=674674397.89,z_anomalies=26484,hard_anomalies=51792,max_fpm=257989.08
+INVARIANT,sum_of_bin_trips==rows,PASS

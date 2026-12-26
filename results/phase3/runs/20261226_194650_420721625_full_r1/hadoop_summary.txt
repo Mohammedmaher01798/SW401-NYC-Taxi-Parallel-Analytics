@@ -1,0 +1,8 @@
+Phase 3 Hadoop summary
+total_trips=23592248
+used_bins=5808
+total_fare=460207047.62
+total_revenue=674674397.89
+hard_anomalies=51792
+z_anomalies=26484
+max_fpm=257989.08333333334

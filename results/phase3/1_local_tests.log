@@ -1,0 +1,23 @@
+TEST_DATA_CREATED,/home/kali/SW401-Phase3/results/phase3/local_test/test_taxi.csv,rows=33
+THRESHOLDS_WRITTEN,3,/home/kali/SW401-Phase3/results/phase3/local_test/thresholds.tsv
+HADOOP_SUMMARY,trips=33,used_bins=3,hard_anomalies=1,z_anomalies=1,max_fpm=200.000000
+THREAD_DATASET,/home/kali/SW401-Phase3/results/phase3/local_test/test_taxi.csv,rows=33
+THREAD_LOAD_SECONDS,0.013741
+THREAD_TIME,2,1,0.000902
+THREAD_TIME,2,2,0.000930
+THREAD_MEDIAN,2,0.000916
+VERIFY,cpp_threads_vs_serial,PASS,mismatched_bins=0
+CHECKSUM,trips=33,total_fare=550.00,total_revenue=623.00,z_anomalies=1,hard_anomalies=1,max_fpm=200.00
+VERIFY,std_thread_vs_hadoop_local,PASS,bins=3,mismatched_bins=0
+LOCAL_COMBINER_CHECK,PASS
+
+LOCAL_PHASE3_TEST,PASS
+Results: /home/kali/SW401-Phase3/results/phase3/local_test
+Phase 3 Hadoop summary
+total_trips=33
+used_bins=3
+total_fare=550.00
+total_revenue=623.00
+hard_anomalies=1
+z_anomalies=1
+max_fpm=200

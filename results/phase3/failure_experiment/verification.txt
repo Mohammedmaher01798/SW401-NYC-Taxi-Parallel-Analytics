@@ -1,0 +1,3 @@
+VERIFY,after_worker_failure_vs_serial,PASS,bins=5808,mismatched_bins=0
+VERIFY,after_worker_failure_vs_serial,PASS,mismatches=0
+VERIFY,after_worker_failure_vs_phase1_reference,PASS,mismatches=0

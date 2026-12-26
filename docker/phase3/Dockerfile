@@ -7,7 +7,7 @@ ENV HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
 ENV PATH=/opt/hadoop/bin:/opt/hadoop/sbin:$PATH
 
 USER root
-RUN mkdir -p /opt/phase3
+RUN mkdir -p /opt/phase3 /tmp/hadoop-root/dfs/name /tmp/hadoop-root/dfs/data && chown -R hadoop:users /tmp/hadoop-root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends g++ python3 \
     && rm -rf /var/lib/apt/lists/*

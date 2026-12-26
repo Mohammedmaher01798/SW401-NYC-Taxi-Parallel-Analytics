@@ -1,0 +1,5 @@
+step,replication_factor,file_bytes,blocks,average_replication,datanodes_holding_blocks,space_used_bytes,status
+1,2,809535908,7,2.0,3,1619071816,HEALTHY
+2,3,809535908,7,3.0,3,2428607724,HEALTHY
+3,1,809535908,7,1.0,3,809535908,HEALTHY
+4,2,809535908,7,2.0,3,1619071816,HEALTHY

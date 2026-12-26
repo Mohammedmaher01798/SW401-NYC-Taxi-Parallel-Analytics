@@ -1,0 +1,84 @@
+packageJobJar: [/tmp/hadoop-unjar14689300127835726634/] [] /tmp/streamjob11927986422930396448.jar tmpDir=null
+2026-12-26 19:33:31 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.18.0.3:8032
+2026-12-26 19:33:31 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.18.0.3:8032
+2026-12-26 19:33:31 INFO  JobResourceUploader:907 - Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/hadoop/.staging/job_1798313279151_0005
+2026-12-26 19:33:32 INFO  FileInputFormat:267 - Total input files to process : 1
+2026-12-26 19:33:32 INFO  JobSubmitter:203 - number of splits:2
+2026-12-26 19:33:32 INFO  JobSubmitter:299 - Submitting tokens for job: job_1798313279151_0005
+2026-12-26 19:33:32 INFO  JobSubmitter:300 - Executing with tokens: []
+2026-12-26 19:33:32 INFO  Configuration:2885 - resource-types.xml not found
+2026-12-26 19:33:32 INFO  ResourceUtils:476 - Unable to find 'resource-types.xml'.
+2026-12-26 19:33:32 INFO  YarnClientImpl:356 - Submitted application application_1798313279151_0005
+2026-12-26 19:33:32 INFO  Job:1681 - The url to track the job: http://resourcemanager:8088/proxy/application_1798313279151_0005/
+2026-12-26 19:33:32 INFO  Job:1726 - Running job: job_1798313279151_0005
+2026-12-26 19:33:39 INFO  Job:1747 - Job job_1798313279151_0005 running in uber mode : false
+2026-12-26 19:33:39 INFO  Job:1754 -  map 0% reduce 0%
+2026-12-26 19:33:57 INFO  Job:1754 -  map 56% reduce 0%
+2026-12-26 19:34:02 INFO  Job:1754 -  map 76% reduce 0%
+2026-12-26 19:34:03 INFO  Job:1754 -  map 100% reduce 0%
+2026-12-26 19:34:09 INFO  Job:1754 -  map 100% reduce 67%
+2026-12-26 19:34:12 INFO  Job:1754 -  map 100% reduce 100%
+2026-12-26 19:34:13 INFO  Job:1765 - Job job_1798313279151_0005 completed successfully
+2026-12-26 19:34:13 INFO  Job:1772 - Counters: 55
+	File System Counters
+		FILE: Number of bytes read=1724955
+		FILE: Number of bytes written=3836953
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=100027869
+		HDFS: Number of bytes written=755979
+		HDFS: Number of read operations=21
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=6
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Killed reduce tasks=1
+		Launched map tasks=2
+		Launched reduce tasks=3
+		Data-local map tasks=2
+		Total time spent by all maps in occupied slots (ms)=82538
+		Total time spent by all reduces in occupied slots (ms)=23440
+		Total time spent by all map tasks (ms)=41269
+		Total time spent by all reduce tasks (ms)=11720
+		Total vcore-milliseconds taken by all map tasks=41269
+		Total vcore-milliseconds taken by all reduce tasks=11720
+		Total megabyte-milliseconds taken by all map tasks=21129728
+		Total megabyte-milliseconds taken by all reduce tasks=6000640
+	Map-Reduce Framework
+		Map input records=2914998
+		Map output records=2914997
+		Map output bytes=385195958
+		Map output materialized bytes=517449
+		Input split bytes=284
+		Combine input records=2935418
+		Combine output records=29142
+		Reduce input groups=4872
+		Reduce shuffle bytes=517449
+		Reduce input records=8721
+		Reduce output records=4872
+		Spilled Records=37863
+		Shuffled Maps =6
+		Failed Shuffles=0
+		Merged Map outputs=6
+		GC time elapsed (ms)=173
+		CPU time spent (ms)=41250
+		Physical memory (bytes) snapshot=1354489856
+		Virtual memory (bytes) snapshot=11400167424
+		Total committed heap usage (bytes)=727711744
+		Peak Map Physical memory (bytes)=368783360
+		Peak Map Virtual memory (bytes)=2286215168
+		Peak Reduce Physical memory (bytes)=214175744
+		Peak Reduce Virtual memory (bytes)=2280718336
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=100027585
+	File Output Format Counters 
+		Bytes Written=755979
+2026-12-26 19:34:13 INFO  StreamJob:1029 - Output directory: /user/taxi/phase3/20261226_193311_371999045_100mb_r2/job1_aggregates

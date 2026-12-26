@@ -12,3 +12,10 @@ gmon.out
 perf.data*
 __pycache__/
 *.pyc
+
+# Packed Phase 3 evidence (the files themselves are in results/phase3)
+phase3_results.tar.gz
+# Progress markers of the Phase 3 scripts (a fresh clone must measure everything again)
+results/phase3/.done/
+results/phase3/comparison_logs/*.verified
+results/phase3/local_test/

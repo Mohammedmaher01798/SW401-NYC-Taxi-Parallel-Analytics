@@ -1,0 +1,93 @@
+Starting the Hadoop job on data/clean_full.csv (log: results/phase3/failure_experiment/hadoop_run.log)...
+Saved 1_before_failure_dfsadmin_report.txt and 1_before_failure_fsck.txt in /home/kali/SW401-Phase3/results/phase3/failure_experiment
+83,before_failure,3,0,2.0
+ApplicationMaster runs on worker1; stopping worker2, which holds 7 input block replicas
+ Container phase3-worker2-1  Stopping
+ Container phase3-worker2-1  Stopped
+Stopped worker2 (its DataNode and NodeManager are both offline).
+106,stopped_worker2,3,0,2.0
+111,job_running,3,0,2.0
+119,job_running,2,0,2.0
+Saved 2_worker_dead_dfsadmin_report.txt and 2_worker_dead_fsck.txt in /home/kali/SW401-Phase3/results/phase3/failure_experiment
+146,job_running,2,0,2.0
+155,job_running,2,0,2.0
+164,job_running,2,0,2.0
+173,job_running,2,0,2.0
+181,job_running,2,0,2.0
+191,job_running,2,0,2.0
+199,job_running,2,0,2.0
+207,job_running,2,0,2.0
+215,job_running,2,0,2.0
+223,job_running,2,0,2.0
+231,job_running,2,0,2.0
+239,job_running,2,0,2.0
+247,job_running,2,0,2.0
+255,job_running,2,0,2.0
+263,job_running,2,0,2.0
+271,job_running,2,0,2.0
+279,job_running,2,0,2.0
+287,job_running,2,0,2.0
+296,job_running,2,0,2.0
+304,job_running,2,0,2.0
+314,job_running,2,0,2.0
+323,job_running,2,0,2.0
+331,job_running,2,0,2.0
+340,job_running,2,0,2.0
+348,job_running,2,0,2.0
+356,job_running,2,0,2.0
+364,job_running,2,0,2.0
+373,job_running,2,0,2.0
+381,job_running,2,0,2.0
+390,job_running,2,0,2.0
+399,job_running,2,0,2.0
+407,job_running,2,0,2.0
+415,job_running,2,0,2.0
+423,job_running,2,0,2.0
+431,job_running,2,0,2.0
+439,job_running,2,0,2.0
+448,job_running,2,0,2.0
+455,job_running,2,0,2.0
+464,job_running,2,0,2.0
+473,job_running,2,0,2.0
+481,job_running,2,0,2.0
+489,job_running,2,0,2.0
+497,job_running,2,0,2.0
+505,job_running,2,0,2.0
+513,job_running,2,0,2.0
+521,job_running,2,0,2.0
+531,job_running,2,0,2.0
+540,job_running,2,0,2.0
+549,job_running,2,0,2.0
+558,job_running,2,0,2.0
+567,job_running,2,0,2.0
+576,job_running,2,0,2.0
+585,job_running,2,0,2.0
+594,job_running,2,0,2.0
+604,job_running,2,0,2.0
+612,job_running,2,0,2.0
+621,job_running,2,0,2.0
+630,job_running,2,0,2.0
+638,job_finished,2,0,2.0
+Saved 3_after_job_dfsadmin_report.txt and 3_after_job_fsck.txt in /home/kali/SW401-Phase3/results/phase3/failure_experiment
+Restarting worker2 ...
+ Container phase3-worker2-1  Starting
+ Container phase3-worker2-1  Started
+Started worker2. Wait for its DataNode and NodeManager to re-register.
+663,worker_restarted,3,0,2.0
+Saved 4_worker_restarted_dfsadmin_report.txt and 4_worker_restarted_fsck.txt in /home/kali/SW401-Phase3/results/phase3/failure_experiment
+VERIFY,after_worker_failure_vs_serial,PASS,bins=5808,mismatched_bins=0
+VERIFY,after_worker_failure_vs_serial,PASS,mismatches=0
+VERIFY,after_worker_failure_vs_phase1_reference,PASS,mismatches=0
+dataset=data/clean_full.csv
+stopped_worker=worker2
+job1=job_1798313279151_0025
+ATTEMPTS,MAP,FAILED,1
+ATTEMPTS,MAP,FINISHED,6
+ATTEMPTS,MAP,KILLED,3
+ATTEMPTS,REDUCE,FINISHED,3
+BLOCKS,total=7,re_replicated=7
+Failed map tasks=1
+Killed map tasks=3
+Launched map tasks=8
+Launched reduce tasks=3
+Failure experiment complete. Evidence is in results/phase3/failure_experiment

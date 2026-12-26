@@ -1,0 +1,280 @@
+PHASE3_RUN_ID,20261226_200809_178602375_failure_test
+DATASET,data/clean_full.csv
+COMBINER,yes
+HDFS_RETENTION,keep
+HADOOP_VERSION,Hadoop 3.5.0
+Safe mode is OFF
+Replication 2 set: /user/taxi/phase3/20261226_200809_178602375_failure_test/input/clean_full.csv
+Waiting for /user/taxi/phase3/20261226_200809_178602375_failure_test/input/clean_full.csv ... done
+
+===== JOB 1: ZONE/HOUR AGGREGATION =====
+packageJobJar: [/tmp/hadoop-unjar6341050966773275762/] [] /tmp/streamjob18074209404614080157.jar tmpDir=null
+2026-12-26 20:08:43 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.18.0.3:8032
+2026-12-26 20:08:43 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.18.0.3:8032
+2026-12-26 20:08:43 INFO  JobResourceUploader:907 - Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/hadoop/.staging/job_1798313279151_0025
+2026-12-26 20:08:44 INFO  FileInputFormat:267 - Total input files to process : 1
+2026-12-26 20:08:44 INFO  NetworkTopology:156 - Adding a new node: /default-rack/172.18.0.4:9866
+2026-12-26 20:08:44 INFO  NetworkTopology:156 - Adding a new node: /default-rack/172.18.0.6:9866
+2026-12-26 20:08:44 INFO  NetworkTopology:156 - Adding a new node: /default-rack/172.18.0.5:9866
+2026-12-26 20:08:44 INFO  JobSubmitter:203 - number of splits:6
+2026-12-26 20:08:44 INFO  JobSubmitter:299 - Submitting tokens for job: job_1798313279151_0025
+2026-12-26 20:08:44 INFO  JobSubmitter:300 - Executing with tokens: []
+2026-12-26 20:08:44 INFO  Configuration:2885 - resource-types.xml not found
+2026-12-26 20:08:44 INFO  ResourceUtils:476 - Unable to find 'resource-types.xml'.
+2026-12-26 20:08:45 INFO  YarnClientImpl:356 - Submitted application application_1798313279151_0025
+2026-12-26 20:08:45 INFO  Job:1681 - The url to track the job: http://resourcemanager:8088/proxy/application_1798313279151_0025/
+2026-12-26 20:08:45 INFO  Job:1726 - Running job: job_1798313279151_0025
+2026-12-26 20:08:51 INFO  Job:1747 - Job job_1798313279151_0025 running in uber mode : false
+2026-12-26 20:08:51 INFO  Job:1754 -  map 0% reduce 0%
+2026-12-26 20:09:09 INFO  Job:1754 -  map 4% reduce 0%
+2026-12-26 20:09:15 INFO  Job:1754 -  map 5% reduce 0%
+2026-12-26 20:09:21 INFO  Job:1754 -  map 7% reduce 0%
+2026-12-26 20:09:27 INFO  Job:1754 -  map 9% reduce 0%
+2026-12-26 20:09:32 INFO  Job:1754 -  map 11% reduce 0%
+2026-12-26 20:09:38 INFO  Job:1793 - Task Id : attempt_1798313279151_0025_m_000001_0, Status : FAILED
+[2026-12-26 20:09:36.683]Container killed on request. Exit code is 143
+[2026-12-26 20:09:36.732]Container exited with a non-zero exit code 143. 
+[2026-12-26 20:09:36.732]Killed by external signal
+
+2026-12-26 20:09:39 INFO  Job:1754 -  map 6% reduce 0%
+2026-12-26 20:09:45 INFO  Job:1754 -  map 7% reduce 0%
+2026-12-26 20:09:50 INFO  Job:1754 -  map 8% reduce 0%
+2026-12-26 20:09:57 INFO  Job:1754 -  map 9% reduce 0%
+2026-12-26 20:10:03 INFO  Job:1754 -  map 10% reduce 0%
+2026-12-26 20:10:09 INFO  Job:1754 -  map 11% reduce 0%
+2026-12-26 20:10:15 INFO  Job:1754 -  map 17% reduce 0%
+2026-12-26 20:10:41 INFO  Job:1754 -  map 18% reduce 0%
+2026-12-26 20:10:47 INFO  Job:1754 -  map 19% reduce 0%
+2026-12-26 20:10:53 INFO  Job:1754 -  map 20% reduce 0%
+2026-12-26 20:10:58 INFO  Job:1754 -  map 21% reduce 0%
+2026-12-26 20:11:04 INFO  Job:1754 -  map 22% reduce 0%
+2026-12-26 20:11:10 INFO  Job:1754 -  map 23% reduce 0%
+2026-12-26 20:11:16 INFO  Job:1754 -  map 24% reduce 0%
+2026-12-26 20:11:22 INFO  Job:1754 -  map 25% reduce 0%
+2026-12-26 20:11:28 INFO  Job:1754 -  map 26% reduce 0%
+2026-12-26 20:11:34 INFO  Job:1754 -  map 27% reduce 0%
+2026-12-26 20:11:40 INFO  Job:1754 -  map 28% reduce 0%
+2026-12-26 20:11:44 INFO  Job:1754 -  map 33% reduce 0%
+2026-12-26 20:12:00 INFO  Job:1754 -  map 35% reduce 0%
+2026-12-26 20:12:05 INFO  Job:1754 -  map 36% reduce 0%
+2026-12-26 20:12:11 INFO  Job:1754 -  map 37% reduce 0%
+2026-12-26 20:12:17 INFO  Job:1754 -  map 38% reduce 0%
+2026-12-26 20:12:23 INFO  Job:1754 -  map 39% reduce 0%
+2026-12-26 20:12:29 INFO  Job:1754 -  map 40% reduce 0%
+2026-12-26 20:12:35 INFO  Job:1754 -  map 41% reduce 0%
+2026-12-26 20:12:41 INFO  Job:1754 -  map 42% reduce 0%
+2026-12-26 20:12:47 INFO  Job:1754 -  map 43% reduce 0%
+2026-12-26 20:12:53 INFO  Job:1754 -  map 44% reduce 0%
+2026-12-26 20:12:59 INFO  Job:1754 -  map 50% reduce 0%
+2026-12-26 20:13:15 INFO  Job:1754 -  map 52% reduce 0%
+2026-12-26 20:13:21 INFO  Job:1754 -  map 53% reduce 0%
+2026-12-26 20:13:27 INFO  Job:1754 -  map 54% reduce 0%
+2026-12-26 20:13:39 INFO  Job:1754 -  map 55% reduce 0%
+2026-12-26 20:13:45 INFO  Job:1754 -  map 56% reduce 0%
+2026-12-26 20:13:51 INFO  Job:1754 -  map 57% reduce 0%
+2026-12-26 20:13:57 INFO  Job:1754 -  map 58% reduce 0%
+2026-12-26 20:14:03 INFO  Job:1754 -  map 59% reduce 0%
+2026-12-26 20:14:09 INFO  Job:1754 -  map 60% reduce 0%
+2026-12-26 20:14:15 INFO  Job:1754 -  map 61% reduce 0%
+2026-12-26 20:14:18 INFO  Job:1754 -  map 67% reduce 0%
+2026-12-26 20:14:34 INFO  Job:1754 -  map 69% reduce 0%
+2026-12-26 20:14:46 INFO  Job:1754 -  map 70% reduce 0%
+2026-12-26 20:14:52 INFO  Job:1754 -  map 71% reduce 0%
+2026-12-26 20:14:58 INFO  Job:1754 -  map 72% reduce 0%
+2026-12-26 20:15:04 INFO  Job:1754 -  map 73% reduce 0%
+2026-12-26 20:15:10 INFO  Job:1754 -  map 74% reduce 0%
+2026-12-26 20:15:16 INFO  Job:1754 -  map 75% reduce 0%
+2026-12-26 20:15:22 INFO  Job:1754 -  map 76% reduce 0%
+2026-12-26 20:15:28 INFO  Job:1754 -  map 77% reduce 0%
+2026-12-26 20:15:35 INFO  Job:1754 -  map 78% reduce 0%
+2026-12-26 20:15:36 INFO  Job:1754 -  map 83% reduce 0%
+2026-12-26 20:15:51 INFO  Job:1754 -  map 85% reduce 0%
+2026-12-26 20:15:57 INFO  Job:1754 -  map 86% reduce 0%
+2026-12-26 20:16:03 INFO  Job:1754 -  map 87% reduce 0%
+2026-12-26 20:16:09 INFO  Job:1754 -  map 88% reduce 0%
+2026-12-26 20:16:15 INFO  Job:1754 -  map 89% reduce 0%
+2026-12-26 20:16:21 INFO  Job:1754 -  map 90% reduce 0%
+2026-12-26 20:16:27 INFO  Job:1754 -  map 91% reduce 0%
+2026-12-26 20:16:33 INFO  Job:1754 -  map 92% reduce 0%
+2026-12-26 20:16:39 INFO  Job:1754 -  map 93% reduce 0%
+2026-12-26 20:16:45 INFO  Job:1754 -  map 94% reduce 0%
+2026-12-26 20:16:51 INFO  Job:1754 -  map 100% reduce 0%
+2026-12-26 20:16:56 INFO  Job:1754 -  map 100% reduce 33%
+2026-12-26 20:17:01 INFO  Job:1754 -  map 100% reduce 67%
+2026-12-26 20:17:07 INFO  Job:1754 -  map 100% reduce 100%
+2026-12-26 20:17:07 INFO  Job:1765 - Job job_1798313279151_0025 completed successfully
+2026-12-26 20:17:07 INFO  Job:1772 - Counters: 58
+	File System Counters
+		FILE: Number of bytes read=10718182
+		FILE: Number of bytes written=15266487
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=809557252
+		HDFS: Number of bytes written=934406
+		HDFS: Number of read operations=33
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=6
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Failed map tasks=1
+		Killed map tasks=3
+		Launched map tasks=8
+		Launched reduce tasks=3
+		Other local map tasks=2
+		Data-local map tasks=4
+		Rack-local map tasks=2
+		Total time spent by all maps in occupied slots (ms)=1024374
+		Total time spent by all reduces in occupied slots (ms)=23132
+		Total time spent by all map tasks (ms)=512187
+		Total time spent by all reduce tasks (ms)=11566
+		Total vcore-milliseconds taken by all map tasks=512187
+		Total vcore-milliseconds taken by all reduce tasks=11566
+		Total megabyte-milliseconds taken by all map tasks=262239744
+		Total megabyte-milliseconds taken by all reduce tasks=5921792
+	Map-Reduce Framework
+		Map input records=23592249
+		Map output records=23592248
+		Map output bytes=3117190388
+		Map output materialized bytes=1840497
+		Input split bytes=864
+		Combine input records=23741202
+		Combine output records=179042
+		Reduce input groups=5808
+		Reduce shuffle bytes=1840497
+		Reduce input records=30088
+		Reduce output records=5808
+		Spilled Records=209130
+		Shuffled Maps =18
+		Failed Shuffles=0
+		Merged Map outputs=18
+		GC time elapsed (ms)=558
+		CPU time spent (ms)=282650
+		Physical memory (bytes) snapshot=2949746688
+		Virtual memory (bytes) snapshot=20559749120
+		Total committed heap usage (bytes)=1637875712
+		Peak Map Physical memory (bytes)=400269312
+		Peak Map Virtual memory (bytes)=2298167296
+		Peak Reduce Physical memory (bytes)=224985088
+		Peak Reduce Virtual memory (bytes)=2280718336
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=809556388
+	File Output Format Counters 
+		Bytes Written=934406
+2026-12-26 20:17:07 INFO  StreamJob:1029 - Output directory: /user/taxi/phase3/20261226_200809_178602375_failure_test/job1_aggregates
+THRESHOLDS_WRITTEN,5808,/workspace/results/phase3/20261226_200809_178602375_failure_test/thresholds.tsv
+
+===== JOB 2: STATISTICAL ANOMALY COUNTS =====
+packageJobJar: [/tmp/hadoop-unjar5200962703272555928/] [] /tmp/streamjob7328914907922931144.jar tmpDir=null
+2026-12-26 20:17:11 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.18.0.3:8032
+2026-12-26 20:17:11 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.18.0.3:8032
+2026-12-26 20:17:12 INFO  JobResourceUploader:907 - Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/hadoop/.staging/job_1798313279151_0026
+2026-12-26 20:17:12 INFO  FileInputFormat:267 - Total input files to process : 1
+2026-12-26 20:17:12 INFO  NetworkTopology:156 - Adding a new node: /default-rack/172.18.0.6:9866
+2026-12-26 20:17:12 INFO  NetworkTopology:156 - Adding a new node: /default-rack/172.18.0.5:9866
+2026-12-26 20:17:12 INFO  JobSubmitter:203 - number of splits:6
+2026-12-26 20:17:13 INFO  JobSubmitter:299 - Submitting tokens for job: job_1798313279151_0026
+2026-12-26 20:17:13 INFO  JobSubmitter:300 - Executing with tokens: []
+2026-12-26 20:17:13 INFO  Configuration:2885 - resource-types.xml not found
+2026-12-26 20:17:13 INFO  ResourceUtils:476 - Unable to find 'resource-types.xml'.
+2026-12-26 20:17:13 INFO  YarnClientImpl:356 - Submitted application application_1798313279151_0026
+2026-12-26 20:17:13 INFO  Job:1681 - The url to track the job: http://resourcemanager:8088/proxy/application_1798313279151_0026/
+2026-12-26 20:17:13 INFO  Job:1726 - Running job: job_1798313279151_0026
+2026-12-26 20:17:20 INFO  Job:1747 - Job job_1798313279151_0026 running in uber mode : false
+2026-12-26 20:17:20 INFO  Job:1754 -  map 0% reduce 0%
+2026-12-26 20:17:30 INFO  Job:1754 -  map 17% reduce 0%
+2026-12-26 20:17:40 INFO  Job:1754 -  map 33% reduce 0%
+2026-12-26 20:17:49 INFO  Job:1754 -  map 50% reduce 0%
+2026-12-26 20:17:58 INFO  Job:1754 -  map 67% reduce 0%
+2026-12-26 20:18:07 INFO  Job:1754 -  map 83% reduce 0%
+2026-12-26 20:18:16 INFO  Job:1754 -  map 100% reduce 0%
+2026-12-26 20:18:21 INFO  Job:1754 -  map 100% reduce 33%
+2026-12-26 20:18:24 INFO  Job:1754 -  map 100% reduce 67%
+2026-12-26 20:18:30 INFO  Job:1754 -  map 100% reduce 100%
+2026-12-26 20:18:31 INFO  Job:1765 - Job job_1798313279151_0026 completed successfully
+2026-12-26 20:18:31 INFO  Job:1772 - Counters: 55
+	File System Counters
+		FILE: Number of bytes read=16637
+		FILE: Number of bytes written=2947497
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=809557252
+		HDFS: Number of bytes written=30843
+		HDFS: Number of read operations=33
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=6
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=6
+		Launched reduce tasks=3
+		Data-local map tasks=5
+		Rack-local map tasks=1
+		Total time spent by all maps in occupied slots (ms)=95300
+		Total time spent by all reduces in occupied slots (ms)=21724
+		Total time spent by all map tasks (ms)=47650
+		Total time spent by all reduce tasks (ms)=10862
+		Total vcore-milliseconds taken by all map tasks=47650
+		Total vcore-milliseconds taken by all reduce tasks=10862
+		Total megabyte-milliseconds taken by all map tasks=24396800
+		Total megabyte-milliseconds taken by all reduce tasks=5561344
+	Map-Reduce Framework
+		Map input records=23592249
+		Map output records=26484
+		Map output bytes=238356
+		Map output materialized bytes=26986
+		Input split bytes=864
+		Combine input records=26484
+		Combine output records=9433
+		Reduce input groups=3344
+		Reduce shuffle bytes=26986
+		Reduce input records=9433
+		Reduce output records=3344
+		Spilled Records=18866
+		Shuffled Maps =18
+		Failed Shuffles=0
+		Merged Map outputs=18
+		GC time elapsed (ms)=435
+		CPU time spent (ms)=28900
+		Physical memory (bytes) snapshot=2841235456
+		Virtual memory (bytes) snapshot=20507955200
+		Total committed heap usage (bytes)=1672478720
+		Peak Map Physical memory (bytes)=381480960
+		Peak Map Virtual memory (bytes)=2277863424
+		Peak Reduce Physical memory (bytes)=217972736
+		Peak Reduce Virtual memory (bytes)=2280718336
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=809556388
+	File Output Format Counters 
+		Bytes Written=30843
+2026-12-26 20:18:31 INFO  StreamJob:1029 - Output directory: /user/taxi/phase3/20261226_200809_178602375_failure_test/job2_anomalies
+HADOOP_SUMMARY,trips=23592248,used_bins=5808,hard_anomalies=51792,z_anomalies=26484,max_fpm=257989.083333
+
+HDFS_UPLOAD_SECONDS,23.688119
+HADOOP_PIPELINE_SECONDS,593.032086
+DATASET_BYTES,809535908
+HADOOP_RESULT_CSV,results/phase3/20261226_200809_178602375_failure_test/hadoop_results.csv
+HADOOP_SUMMARY_FILE,results/phase3/20261226_200809_178602375_failure_test/hadoop_summary.txt
+HADOOP_RUN_DIRECTORY,results/phase3/20261226_200809_178602375_failure_test
+Phase 3 Hadoop summary
+total_trips=23592248
+used_bins=5808
+total_fare=460207047.62
+total_revenue=674674397.89
+hard_anomalies=51792
+z_anomalies=26484
+max_fpm=257989.08333333334

@@ -1,0 +1,2 @@
+Replication 3 set: /user/taxi/phase3/replication_test/clean_full.csv
+Waiting for /user/taxi/phase3/replication_test/clean_full.csv ..... done
